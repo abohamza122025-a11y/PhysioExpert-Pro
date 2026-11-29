@@ -3,125 +3,308 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Protocol - Physio Expert</title>
+    <title>Edit Protocol - Physio Expert Admin</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        body { background-color: #f8f9fa; }
-        .card { border-radius: 15px; border: none; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
-        .form-label { font-weight: bold; color: #1e3c72; }
-        .current-img { max-height: 150px; border-radius: 10px; border: 2px solid #ddd; margin-bottom: 15px; }
+        body { background-color: #f4f7f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card { border-radius: 15px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .form-label { font-weight: 700; color: #1e3c72; }
+        .sec-title { border-left: 5px solid #0d6efd; padding-left: 12px; color: #1e3c72; margin: 0 0 18px; font-weight: 700; }
+
+        /* ---------- visual exercise editor ---------- */
+        .ex-tabs { display: inline-flex; background: #e9edf6; border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+        .ex-tabs button { border: 0; background: transparent; border-radius: 8px; padding: 6px 16px; font-weight: 700; font-size: .85rem; color: #53607b; cursor: pointer; }
+        .ex-tabs button.on { background: #fff; color: #1e3c72; box-shadow: 0 2px 8px rgba(20,33,79,.12); }
+        .ex-summary { font-size: .85rem; color: #667189; margin-inline-start: 10px; }
+        .phase-card { background: #fff; border: 1px solid #dfe6f2; border-radius: 14px; margin-bottom: 14px; overflow: hidden; }
+        .phase-top { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: linear-gradient(90deg, #f1f5fc, #fff); border-bottom: 1px solid #e5eaf3; flex-wrap: wrap; }
+        .phase-no { width: 34px; height: 34px; border-radius: 10px; background: #1e3c72; color: #fff; display: grid; place-items: center; font-weight: 800; flex-shrink: 0; }
+        .phase-fields { flex: 1; min-width: 240px; display: grid; gap: 6px; }
+        .phase-fields input { width: 100%; }
+        .mini { display: inline-flex; gap: 4px; }
+        .mini button { border: 1px solid #d6deec; background: #fff; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; color: #53607b; }
+        .mini button:hover { background: #eaf0ff; }
+        .mini button.del:hover { background: #fdeeec; color: #b8433b; border-color: #f0cfcb; }
+        .ex-row { display: grid; grid-template-columns: 30px 1.1fr 2fr 1fr auto; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #eef1f7; align-items: start; }
+        .ex-row:last-child { border-bottom: 0; }
+        .ex-row .n { width: 26px; height: 26px; border-radius: 50%; background: #eaf0ff; color: #2b4cc2; display: grid; place-items: center; font-size: .78rem; font-weight: 800; margin-top: 6px; }
+        .ex-row textarea { min-height: 38px; resize: vertical; }
+        .ex-add { padding: 10px 14px; background: #fafbfe; }
+        .btn-soft { border: 1px dashed #9db9f0; background: #eef4ff; color: #1d3a8f; border-radius: 10px; padding: 6px 14px; font-weight: 700; font-size: .85rem; cursor: pointer; }
+        .btn-soft:hover { background: #dfe9ff; }
+        .raw-note { background: #fff6e5; border: 1px solid #f3dcae; color: #6f4707; border-radius: 10px; padding: 8px 12px; font-size: .85rem; margin-bottom: 10px; }
+        @media (max-width: 760px) { .ex-row { grid-template-columns: 1fr; } .ex-row .n { display: none; } }
     </style>
 </head>
-<body class="py-5">
+<body>
+<div class="container py-4" style="max-width: 1100px;">
 
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-lg-10">
-            <div class="card p-4">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h2 class="text-primary fw-bold">Edit: {{ protocol.disease_name }}</h2>
-                    <a href="/admin" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
-                </div>
-
-                <form action="/admin/edit/{{ protocol.id }}" method="POST" enctype="multipart/form-data">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label">Disease Name</label>
-                            <input type="text" name="disease_name" class="form-control" value="{{ protocol.disease_name }}" required>
-                        </div>
-                        
-                        <div class="col-md-6">
-                            <label class="form-label">Category</label>
-                            <select name="category" class="form-select">
-                                <option value="Orthopedics" {% if protocol.category == 'Orthopedics' %}selected{% endif %}>Orthopedics</option>
-                                <option value="Neurology" {% if protocol.category == 'Neurology' %}selected{% endif %}>Neurology</option>
-                                <option value="Pediatrics" {% if protocol.category == 'Pediatrics' %}selected{% endif %}>Pediatrics</option>
-                                <option value="Sports Medicine" {% if protocol.category == 'Sports Medicine' %}selected{% endif %}>Sports Medicine</option>
-                                <option value="General" {% if protocol.category == 'General' %}selected{% endif %}>General</option>
-                            </select>
-                        </div>
-
-                        <div class="col-md-12">
-                            <label class="form-label">Keywords</label>
-                            <input type="text" name="keywords" class="form-control" value="{{ protocol.keywords }}">
-                        </div>
-                        
-                        <div class="col-12">
-                            <label class="form-label">Description</label>
-                            <textarea name="description" class="form-control" rows="3">{{ protocol.description }}</textarea>
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label">Electro Type</label>
-                            <input type="text" name="estim_type" class="form-control" value="{{ protocol.estim_type }}">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Electro Params</label>
-                            <input type="text" name="estim_params" class="form-control" value="{{ protocol.estim_params }}">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Electro Role</label>
-                            <input type="text" name="estim_role" class="form-control" value="{{ protocol.estim_role }}">
-                        </div>
-
-                        <div class="col-md-4">
-                            <label class="form-label">US Type</label>
-                            <input type="text" name="us_type" class="form-control" value="{{ protocol.us_type }}">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">US Params</label>
-                            <input type="text" name="us_params" class="form-control" value="{{ protocol.us_params }}">
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">US Role</label>
-                            <input type="text" name="us_role" class="form-control" value="{{ protocol.us_role }}">
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label">Exercises List (HTML Allowed)</label>
-                            <textarea name="exercises_list" class="form-control" rows="6">{{ protocol.exercises_list }}</textarea>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Exercises Role</label>
-                            <input type="text" name="exercises_role" class="form-control" value="{{ protocol.exercises_role }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Scientific Reference</label>
-                            <input type="text" name="source_ref" class="form-control" value="{{ protocol.source_ref }}">
-                        </div>
-
-                        <div class="col-md-12">
-                            <label for="video_link" class="form-label">Video Link (YouTube)</label>
-                            <input type="text" class="form-control" name="video_link" value="{{ protocol.video_link or '' }}">
-                        </div>
-
-                        <div class="col-md-12">
-                            <label for="notes" class="form-label">Notes / Clinical Tips</label>
-                            <textarea class="form-control" name="notes" rows="3">{{ protocol.notes or '' }}</textarea>
-                        </div>
-
-                        <div class="col-12 mt-4">
-                            <div class="p-3 bg-light rounded border">
-                                <label class="form-label text-danger d-block">Update Electrode Image</label>
-                                {% if protocol.electrode_image %}
-                                    <img src="{{ protocol.electrode_image }}" class="current-img d-block">
-                                {% endif %}
-                                <input type="file" name="electrode_image" class="form-control" accept="image/*">
-                                <small class="text-muted">Leaving this empty will keep the current image.</small>
-                            </div>
-                        </div>
-
-                        <div class="col-12 text-center mt-5">
-                            <button type="submit" class="btn btn-primary btn-lg px-5 rounded-pill shadow">Save Changes</button>
-                        </div>
-                    </div>
-                </form>
-                </div>
-        </div>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0 text-primary"><i class="fas fa-pen-to-square me-2"></i> Edit Protocol</h3>
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-right me-1"></i> Back to dashboard</a>
     </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }} <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" enctype="multipart/form-data" id="protocolForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        {# ---------- basics ---------- #}
+        <div class="card p-4 mb-4">
+            <h5 class="sec-title">Basic information</h5>
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label">Disease Name</label>
+                    <input type="text" name="disease_name" class="form-control" value="{{ protocol.disease_name or '' }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Category</label>
+                    {% set cats = ['Orthopedics', 'Sports Medicine', 'Neurology', 'Pediatrics', 'Geriatrics', 'Cardiopulmonary', 'Integumentary', 'General'] %}
+                    <select name="category" class="form-select">
+                        {% if protocol.category and protocol.category not in cats %}<option value="{{ protocol.category }}" selected>{{ protocol.category }}</option>{% endif %}
+                        {% for c in cats %}<option value="{{ c }}" {{ 'selected' if protocol.category == c else '' }}>{{ c }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Keywords</label>
+                    <input type="text" name="keywords" class="form-control" value="{{ protocol.keywords or '' }}">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Clinical Description</label>
+                    <textarea name="description" class="form-control" rows="4">{{ protocol.description or '' }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        {# ---------- modalities ---------- #}
+        <div class="card p-4 mb-4">
+            <h5 class="sec-title">Electrotherapy &amp; Ultrasound</h5>
+            <p class="small text-muted">اكتب المعاملات بالشكل <b>الاسم: القيمة</b> مفصولة بـ <b>|</b> أو سطر جديد، علشان تظهر في جدول مرتب. مثال: <code>Frequency: 80 Hz | Duration: 20 min</code></p>
+            <div class="row g-3">
+                <div class="col-md-4"><label class="form-label">Electro Type</label><input type="text" name="estim_type" class="form-control" value="{{ protocol.estim_type or '' }}"></div>
+                <div class="col-md-4"><label class="form-label">Electro Params</label><textarea name="estim_params" class="form-control" rows="2">{{ protocol.estim_params or '' }}</textarea></div>
+                <div class="col-md-4"><label class="form-label">Electro Role</label><textarea name="estim_role" class="form-control" rows="2">{{ protocol.estim_role or '' }}</textarea></div>
+                <div class="col-md-4"><label class="form-label">US Type</label><input type="text" name="us_type" class="form-control" value="{{ protocol.us_type or '' }}"></div>
+                <div class="col-md-4"><label class="form-label">US Params</label><textarea name="us_params" class="form-control" rows="2">{{ protocol.us_params or '' }}</textarea></div>
+                <div class="col-md-4"><label class="form-label">US Role</label><textarea name="us_role" class="form-control" rows="2">{{ protocol.us_role or '' }}</textarea></div>
+            </div>
+        </div>
+
+        {# ---------- exercises (visual editor) ---------- #}
+        <div class="card p-4 mb-4">
+            <h5 class="sec-title">Therapeutic Exercises</h5>
+
+            <div class="d-flex flex-wrap align-items-center">
+                <div class="ex-tabs" role="tablist">
+                    <button type="button" id="tabVisual" class="on">Visual editor</button>
+                    <button type="button" id="tabHtml">HTML (advanced)</button>
+                </div>
+                <span class="ex-summary" id="exSummary"></span>
+            </div>
+
+            <div id="rawNote" class="raw-note" hidden>الصيغة الحالية مش مقروءة للمحرر المرئي (مفيش قائمة تمارين واضحة)، فتم فتح وضع الـ HTML. تقدر تعدّله هنا زي ما هو.</div>
+            <div id="exEditor"></div>
+
+            <div id="htmlBox" hidden>
+                <label class="form-label" for="exercises_list">Exercises List (HTML Allowed)</label>
+                <textarea id="exercises_list" name="exercises_list" class="form-control" rows="10" style="font-family: Consolas, monospace; font-size: .85rem;">{{ protocol.exercises_list or '' }}</textarea>
+            </div>
+
+            <div class="row g-3 mt-1">
+                <div class="col-md-4"><label class="form-label">Frequency</label><input type="text" name="ex_frequency" class="form-control" value="{{ protocol.ex_frequency or '' }}" placeholder="e.g. 3-5x/week"></div>
+                <div class="col-md-4"><label class="form-label">Intensity</label><input type="text" name="ex_intensity" class="form-control" value="{{ protocol.ex_intensity or '' }}" placeholder="e.g. Pain-free range"></div>
+                <div class="col-md-4"><label class="form-label">Exercises Role</label><input type="text" name="exercises_role" class="form-control" value="{{ protocol.exercises_role or '' }}"></div>
+                <div class="col-12"><label class="form-label">Progression</label><textarea name="ex_progression" class="form-control" rows="2">{{ protocol.ex_progression or '' }}</textarea></div>
+            </div>
+        </div>
+
+        {# ---------- references / notes ---------- #}
+        <div class="card p-4 mb-4">
+            <h5 class="sec-title">References, notes &amp; media</h5>
+            <div class="row g-3">
+                <div class="col-md-8"><label class="form-label">Scientific Reference</label><input type="text" name="source_ref" class="form-control" value="{{ protocol.source_ref or '' }}"></div>
+                <div class="col-md-4"><label class="form-label">Evidence Level</label><input type="text" name="evidence_level" class="form-control" value="{{ protocol.evidence_level or '' }}" placeholder="e.g. Grade B (leave empty to hide)"></div>
+                <div class="col-12"><label class="form-label">Video Link (YouTube)</label><input type="text" name="video_link" class="form-control" value="{{ protocol.video_link or '' }}"></div>
+                <div class="col-12">
+                    <label class="form-label">Notes</label>
+                    <textarea name="notes" class="form-control" rows="6" placeholder="Diagnosis: ...&#10;&#10;Manual Therapy: ...&#10;&#10;Precautions: ...">{{ protocol.notes or '' }}</textarea>
+                    <div class="form-text">ابدأ كل فقرة بـ <b>Diagnosis:</b> أو <b>Manual Therapy:</b> أو <b>Precautions:</b> أو <b>Ultrasound cautions:</b> علشان تظهر في كروت ملونة.</div>
+                </div>
+                <div class="col-12 bg-light p-3 rounded border">
+                    <label class="form-label"><i class="fas fa-image me-2"></i> Electrode Placement Image (single, legacy)</label>
+                    {% if protocol.electrode_image and 'data:image' in protocol.electrode_image %}
+                        <div class="mb-2"><img src="{{ protocol.electrode_image }}" alt="Current electrode image" style="max-height:120px;border-radius:8px;border:1px solid #dee2e6"></div>
+                    {% endif %}
+                    <input type="file" name="electrode_image" class="form-control" accept="image/png,image/jpeg,image/webp">
+                    <div class="form-text">لو عايز أكتر من صورة للحالة استخدم قسم <a href="{{ url_for('admin_dashboard') }}#electrode-images">Electrode Placement Images</a> في لوحة الأدمن.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 mb-5">
+            <button type="submit" class="btn btn-primary px-5 fw-bold"><i class="fas fa-floppy-disk me-1"></i> Save changes</button>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(function () {
+  var ta = document.getElementById('exercises_list');
+  var host = document.getElementById('exEditor');
+  var htmlBox = document.getElementById('htmlBox');
+  var tabV = document.getElementById('tabVisual'), tabH = document.getElementById('tabHtml');
+  var note = document.getElementById('rawNote'), summary = document.getElementById('exSummary');
+  var form = document.getElementById('protocolForm');
+  var model = { phases: [] };
+  var visual = true;
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function clean(s) { return (s || '').replace(/\s+/g, ' ').trim(); }
+
+  /* ---------- HTML -> model ---------- */
+  function parse(html) {
+    var res = { phases: [], ok: true };
+    html = (html || '').trim();
+    if (!html) return res;
+    if (html.indexOf('<') === -1) {                       // plain "A, B, C" list
+      var items = html.split(',').map(clean).filter(Boolean).map(function (n) { return { name: n, instr: '', dose: '' }; });
+      res.phases.push({ title: 'Phase 1', goal: '', items: items });
+      return res;
+    }
+    var doc = new DOMParser().parseFromString('<div id="r">' + html + '</div>', 'text/html');
+    var root = doc.getElementById('r'), cur = null, hasLi = false;
+    function ensure() { if (!cur) { cur = { title: '', goal: '', items: [] }; res.phases.push(cur); } return cur; }
+    Array.prototype.forEach.call(root.children, function (n) {
+      var t = n.tagName;
+      if (t === 'H4' || t === 'H5') {
+        var txt = clean(n.textContent), goal = '', i = txt.indexOf(': ');
+        if (i > 0) { goal = txt.slice(i + 2); txt = txt.slice(0, i); }
+        cur = { title: txt, goal: goal, items: [] }; res.phases.push(cur);
+      } else if (t === 'P' && n.classList.contains('phase-goal')) {
+        ensure().goal = clean(n.textContent.replace(/^\s*Goal:\s*/i, ''));
+      } else if (t === 'UL' || t === 'OL') {
+        Array.prototype.forEach.call(n.querySelectorAll('li'), function (li) {
+          hasLi = true;
+          var b = li.querySelector('b'), it = li.querySelector('i');
+          var name = clean(b ? b.textContent : li.textContent);
+          var dose = it ? clean(it.textContent).replace(/^\(\s*/, '').replace(/\s*\)$/, '') : '';
+          var c = li.cloneNode(true);
+          Array.prototype.forEach.call(c.querySelectorAll('b,i'), function (x) { x.remove(); });
+          var instr = clean(c.textContent).replace(/^[:\-\s]+/, '');
+          ensure().items.push({ name: name, instr: instr, dose: dose });
+        });
+      }
+    });
+    res.ok = hasLi;
+    return res;
+  }
+
+  /* ---------- model -> HTML (same shape the site already uses) ---------- */
+  function serialize() {
+    var box = document.createElement('div');
+    model.phases.forEach(function (p) {
+      var items = p.items.filter(function (x) { return clean(x.name); });
+      if (!clean(p.title) && !items.length) return;
+      box.appendChild(el('h4', '', clean(p.title) || 'Exercises'));
+      if (clean(p.goal)) box.appendChild(el('p', 'phase-goal', 'Goal: ' + clean(p.goal)));
+      var ul = document.createElement('ul');
+      items.forEach(function (x) {
+        var li = document.createElement('li');
+        li.appendChild(el('b', '', clean(x.name)));
+        if (clean(x.instr)) li.appendChild(document.createTextNode(': ' + clean(x.instr)));
+        if (clean(x.dose)) { li.appendChild(document.createTextNode(' ')); li.appendChild(el('i', '', '(' + clean(x.dose) + ')')); }
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    });
+    return box.innerHTML;
+  }
+
+  function sync() { if (visual) ta.value = serialize(); updateSummary(); }
+  function updateSummary() {
+    var n = model.phases.reduce(function (a, p) { return a + p.items.filter(function (x) { return clean(x.name); }).length; }, 0);
+    summary.textContent = n + ' exercises in ' + model.phases.length + ' phase' + (model.phases.length === 1 ? '' : 's');
+  }
+  function move(arr, i, d) { var j = i + d; if (j < 0 || j >= arr.length) return; var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  function iconBtn(cls, html, title, fn) { var b = el('button', cls); b.type = 'button'; b.title = title; b.innerHTML = html; b.addEventListener('click', fn); return b; }
+  function grow(t) { t.style.height = 'auto'; t.style.height = Math.max(38, t.scrollHeight) + 'px'; }
+
+  /* ---------- render ---------- */
+  function render() {
+    host.innerHTML = '';
+    model.phases.forEach(function (p, pi) {
+      var card = el('div', 'phase-card');
+      var top = el('div', 'phase-top');
+      top.appendChild(el('div', 'phase-no', String(pi + 1)));
+      var f = el('div', 'phase-fields');
+      var ti = el('input', 'form-control form-control-sm'); ti.placeholder = 'Phase title (e.g. Phase 1: Acute)'; ti.value = p.title;
+      ti.addEventListener('input', function () { p.title = ti.value; sync(); });
+      var go = el('input', 'form-control form-control-sm'); go.placeholder = 'Phase goal (optional)'; go.value = p.goal;
+      go.addEventListener('input', function () { p.goal = go.value; sync(); });
+      f.appendChild(ti); f.appendChild(go); top.appendChild(f);
+      var mini = el('div', 'mini');
+      mini.appendChild(iconBtn('', '&uarr;', 'Move phase up', function () { move(model.phases, pi, -1); render(); sync(); }));
+      mini.appendChild(iconBtn('', '&darr;', 'Move phase down', function () { move(model.phases, pi, 1); render(); sync(); }));
+      mini.appendChild(iconBtn('del', '&times;', 'Delete phase', function () { if (confirm('Delete this phase and its exercises?')) { model.phases.splice(pi, 1); render(); sync(); } }));
+      top.appendChild(mini); card.appendChild(top);
+
+      p.items.forEach(function (it, ii) {
+        var row = el('div', 'ex-row');
+        row.appendChild(el('div', 'n', String(ii + 1)));
+        var nm = el('input', 'form-control form-control-sm'); nm.placeholder = 'Exercise name'; nm.value = it.name;
+        nm.addEventListener('input', function () { it.name = nm.value; sync(); });
+        var ins = el('textarea', 'form-control form-control-sm'); ins.placeholder = 'How to perform it'; ins.value = it.instr; ins.rows = 1;
+        ins.addEventListener('input', function () { it.instr = ins.value; grow(ins); sync(); });
+        var ds = el('input', 'form-control form-control-sm'); ds.placeholder = 'Dosage (e.g. 3 x 10, hold 5 s)'; ds.value = it.dose;
+        ds.addEventListener('input', function () { it.dose = ds.value; sync(); });
+        var m2 = el('div', 'mini');
+        m2.appendChild(iconBtn('', '&uarr;', 'Move up', function () { move(p.items, ii, -1); render(); sync(); }));
+        m2.appendChild(iconBtn('', '&darr;', 'Move down', function () { move(p.items, ii, 1); render(); sync(); }));
+        m2.appendChild(iconBtn('del', '&times;', 'Delete exercise', function () { p.items.splice(ii, 1); render(); sync(); }));
+        row.appendChild(nm); row.appendChild(ins); row.appendChild(ds); row.appendChild(m2);
+        card.appendChild(row);
+        setTimeout(function () { grow(ins); }, 0);
+      });
+
+      var add = el('div', 'ex-add');
+      var ab = el('button', 'btn-soft', '+ Add exercise'); ab.type = 'button';
+      ab.addEventListener('click', function () { p.items.push({ name: '', instr: '', dose: '' }); render(); sync(); });
+      add.appendChild(ab); card.appendChild(add);
+      host.appendChild(card);
+    });
+    var ap = el('button', 'btn-soft', '+ Add phase'); ap.type = 'button';
+    ap.addEventListener('click', function () { model.phases.push({ title: 'Phase ' + (model.phases.length + 1), goal: '', items: [{ name: '', instr: '', dose: '' }] }); render(); sync(); });
+    host.appendChild(ap);
+    updateSummary();
+  }
+
+  /* ---------- modes ---------- */
+  function showVisual() {
+    var p = parse(ta.value);
+    if (!p.ok) { note.hidden = false; showHtml(true); return; }
+    note.hidden = true; model = { phases: p.phases }; visual = true;
+    host.hidden = false; htmlBox.hidden = true; tabV.classList.add('on'); tabH.classList.remove('on');
+    render(); sync();
+  }
+  function showHtml(auto) {
+    if (visual && !auto) ta.value = serialize();
+    visual = false; host.hidden = true; htmlBox.hidden = false;
+    tabH.classList.add('on'); tabV.classList.remove('on'); summary.textContent = '';
+  }
+  tabV.addEventListener('click', showVisual);
+  tabH.addEventListener('click', function () { showHtml(false); });
+  form.addEventListener('submit', function () { if (visual) ta.value = serialize(); });
+  showVisual();
+})();
+</script>
 </body>
 </html>
