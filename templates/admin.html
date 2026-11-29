@@ -25,6 +25,9 @@
             <nav class="nav flex-column">
                 <a class="nav-link text-white mb-3" href="/"><i class="fas fa-home me-2"></i> View Site</a>
                 <a class="nav-link text-white mb-3" href="#add-manual"><i class="fas fa-plus me-2"></i> Add New</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-images me-2"></i> Exercise Images</a>
+                <a class="nav-link text-white mb-3" href="#electrode-images"><i class="fas fa-bolt me-2"></i> Electrode Images</a>
+                <a class="nav-link text-white mb-3" href="#ai-drafts"><i class="fas fa-wand-magic-sparkles me-2"></i> AI Drafts</a>
                 <form method="POST" action="{{ url_for('logout') }}" class="mt-2">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <button type="submit" class="nav-link text-white btn btn-link text-start"><i class="fas fa-sign-out-alt me-2"></i> Logout</button>
@@ -80,6 +83,102 @@
                         </a>
                     </div>
                 </div>
+            </div>
+
+            <div class="card mb-4 p-4 border-start border-primary border-5">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h4 class="text-primary mb-1"><i class="fas fa-images"></i> Exercise Images</h4>
+                        <p class="small text-secondary mb-0">أضف بطاقة شرح لكل تمرين (صورة بنمط ثنائي اللغة)، وعدّلها أو بدّلها في أي وقت. بتتحفظ في قاعدة البيانات وتظهر تلقائيًا جنب التمرين.</p>
+                    </div>
+                    <a href="{{ url_for('admin_exercise_images') }}" class="btn btn-primary fw-bold"><i class="fas fa-arrow-right me-1"></i> Manage Exercise Images</a>
+                </div>
+            </div>
+
+            <div class="card mb-4 p-4 border-start border-info border-5" id="electrode-images">
+                <h4 class="text-info mb-1"><i class="fas fa-bolt"></i> Electrode Placement Images</h4>
+                <p class="small text-secondary mb-3">اختار الحالة وارفع صور أماكن الإلكترود (PNG / JPG / WEBP، لحد 2 ميجا للصورة، وتقدر ترفع لحد 6 صور مرة واحدة). بتظهر تلقائيًا في بروتوكول الحالة.</p>
+                <form method="POST" action="{{ url_for('admin_add_electrode_image') }}" enctype="multipart/form-data" class="row g-2 align-items-end">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="col-md-4">
+                        <label class="form-label">Condition</label>
+                        <input list="conditionNames" name="condition" class="form-control" required maxlength="250" placeholder="ابدأ بكتابة اسم الحالة...">
+                        <datalist id="conditionNames">
+                            {% for n in condition_names %}<option value="{{ n }}">{% endfor %}
+                        </datalist>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Caption (optional)</label>
+                        <input type="text" name="caption" class="form-control" maxlength="250" placeholder="e.g. Quadriceps placement">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Images</label>
+                        <input type="file" name="image" class="form-control" accept="image/png,image/jpeg,image/webp" multiple required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-info text-white w-100 fw-bold"><i class="fas fa-upload"></i> Upload</button>
+                    </div>
+                </form>
+
+                {% if images %}
+                <div class="table-responsive mt-4">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light"><tr><th style="width:90px">Image</th><th>Condition</th><th>Caption</th><th class="text-center">Actions</th></tr></thead>
+                        <tbody>
+                            {% for im in images %}
+                            <tr>
+                                <td><img src="{{ url_for('electrode_image_file', image_id=im.id) }}" alt="" style="height:56px;width:80px;object-fit:cover;border-radius:8px;border:1px solid #dee2e6"></td>
+                                <td class="fw-bold">{{ im.condition_label }}</td>
+                                <td class="text-muted small">{{ im.caption or '-' }}</td>
+                                <td class="text-center">
+                                    <form method="POST" action="{{ url_for('admin_delete_electrode_image', image_id=im.id) }}" class="d-inline" onsubmit="return confirm('Delete this image?')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="small text-muted mt-3 mb-0">لا توجد صور مرفوعة بعد.</p>
+                {% endif %}
+            </div>
+
+            <div class="card mb-4 p-4 border-start border-primary border-5" id="ai-drafts">
+                <h4 class="text-primary mb-1"><i class="fas fa-wand-magic-sparkles"></i> AI-generated Protocols (drafts)</h4>
+                <p class="small text-secondary mb-3">بروتوكولات ولّدها Gemini لما المستخدم دوّر على حالة مش موجودة. بتتخزن هنا، وتقدر تراجعها وتحوّلها لبروتوكول عادي تعدّله بزر Edit، أو تحذفها.</p>
+                {% if ai_drafts %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light"><tr><th>Condition</th><th>Created</th><th>Status</th><th class="text-center">Actions</th></tr></thead>
+                        <tbody>
+                            {% for d in ai_drafts %}
+                            <tr>
+                                <td class="fw-bold">{{ d.name_en }}</td>
+                                <td class="small text-muted">{{ d.created_at.strftime('%Y-%m-%d %H:%M') if d.created_at else '-' }}</td>
+                                <td>{% if d.promoted %}<span class="badge bg-success">Saved as protocol</span>{% else %}<span class="badge bg-warning text-dark">Draft</span>{% endif %}</td>
+                                <td class="text-center">
+                                    {% if not d.promoted %}
+                                    <form method="POST" action="{{ url_for('admin_promote_ai_draft', draft_id=d.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check"></i> Save as protocol</button>
+                                    </form>
+                                    {% endif %}
+                                    <form method="POST" action="{{ url_for('admin_delete_ai_draft', draft_id=d.id) }}" class="d-inline" onsubmit="return confirm('Delete this draft?')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="small text-muted mb-0">لا توجد بروتوكولات مولّدة بعد.</p>
+                {% endif %}
             </div>
 
             <div class="row g-4">
