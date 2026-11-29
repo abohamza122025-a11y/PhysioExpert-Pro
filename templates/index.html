@@ -72,6 +72,7 @@ main{flex:1}
 .b-gold{background:var(--gold-soft);color:#8a6414;border-color:#f0dfb2}
 .rh-note{margin:0 26px 20px;padding:11px 16px;border-radius:12px;font-size:.86rem;display:flex;gap:10px;align-items:flex-start}
 .rh-note.warn{background:var(--amber-soft);border:1px solid #f3dcae;color:#6f4707}
+.rh-note.info{background:var(--blue-soft);border:1px solid #cfdcff;color:#1d3a8f}
 .rh-note.lock{background:#f6f7fb;border:1px dashed #cfd5e4;color:var(--muted)}
 .rh-note i{margin-top:5px}
 
@@ -120,9 +121,37 @@ tr.phase-row .pt{display:flex;align-items:center;gap:10px;font-weight:800;color:
 tr.phase-row .pt em{font-style:normal;background:var(--navy);color:#fff;border-radius:7px;font-size:.72rem;padding:0 8px;line-height:1.7}
 tr.phase-row .pt small{margin-inline-start:auto;color:var(--muted);font-weight:700;font-size:.74rem}
 tr.phase-row .pg{display:block;color:var(--muted);font-weight:500;font-size:.8rem;margin-top:2px}
-.thumb{width:84px;height:68px;border-radius:10px;border:1px solid var(--line);object-fit:cover;cursor:pointer;display:block;background:#f3f6fc}
-.thumb-n{display:block;text-align:center;font-size:.68rem;color:var(--muted);margin-top:2px}
+.ex-media{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.ex-thumb{width:156px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:3px;cursor:zoom-in;transition:.15s}
+.ex-thumb:hover{border-color:#b9c9f5;box-shadow:0 4px 14px rgba(20,33,79,.14)}
+.ex-thumb img{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;border-radius:9px;background:#f3f6fc}
+.img-btn{border:1px solid #cfdcff;background:var(--blue-soft);color:var(--blue);border-radius:8px;width:26px;height:26px;margin-inline-start:8px;cursor:pointer;font-size:.72rem;vertical-align:middle}
+.img-btn:hover{background:var(--blue);color:#fff}
 
+/* electrode images */
+.eg{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.eg-item{border:1px solid var(--line);background:#fff;border-radius:12px;padding:6px;cursor:zoom-in;width:112px;text-align:center;font:inherit;transition:.15s}
+.eg-item:hover{border-color:#b9c9f5;box-shadow:0 4px 14px rgba(20,33,79,.12)}
+.eg-item img{display:block;width:100%;height:80px;object-fit:cover;border-radius:8px;background:#f3f6fc}
+.eg-item span{display:block;margin-top:4px;font-size:.72rem;color:var(--muted);line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.eg.lg .eg-item{width:200px}
+.eg.lg .eg-item img{height:140px}
+.eg.lg .eg-item span{font-size:.8rem}
+.zoom{position:fixed;inset:0;background:rgba(10,16,40,.82);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.zoom img{max-width:min(92vw,900px);max-height:78vh;border-radius:14px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.zoom p{color:#fff;margin:12px 0 0;font-weight:700;text-align:center}
+.zoom-x,.zoom-nav{position:absolute;border:0;background:rgba(255,255,255,.16);color:#fff;cursor:pointer;border-radius:50%;width:44px;height:44px;font-size:1.4rem;line-height:1;display:grid;place-items:center}
+.zoom-x:hover,.zoom-nav:hover{background:rgba(255,255,255,.3)}
+.zoom-x{top:18px;inset-inline-start:18px}
+.zoom-prev{top:50%;inset-inline-start:18px;transform:translateY(-50%)}
+.zoom-next{top:50%;inset-inline-end:18px;transform:translateY(-50%)}
+.zoom-n{color:#cfd8f1;font-size:.82rem;margin-top:4px}
+.zoom{cursor:default}
+.src-list{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.src-list a{font-size:.82rem;text-decoration:none;word-break:break-word}
+.src-list a:hover{text-decoration:underline}
+.ai-note{margin:12px auto 0;max-width:520px;background:var(--amber-soft);border:1px solid #f3dcae;color:#6f4707;border-radius:12px;padding:10px 14px;font-size:.9rem}
+.search-hint{margin:10px 0 0;color:#cfd8f1;font-size:.84rem}
 /* key / value */
 .kv{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
 .kv-row{display:grid;grid-template-columns:minmax(100px,36%) 1fr;border-bottom:1px solid var(--line-2)}
@@ -244,6 +273,21 @@ footer .dis{color:var(--red);font-weight:800}
   {% endif %}
 {% endmacro %}
 
+{# ---- electrode images (admin uploads + legacy single image) ---- #}
+{% macro eg(images, legacy, large=False) %}
+  {% if images or legacy %}
+  <div class="eg {{ 'lg' if large else '' }}">
+    {% for im in images %}
+      <button type="button" class="eg-item" data-zoom="{{ im.url }}" data-cap="{{ im.caption }}"><img src="{{ im.url }}" alt="{{ im.caption }}" loading="lazy"><span dir="auto">{{ im.caption }}</span></button>
+    {% endfor %}
+    {% if legacy %}
+      {% set lsrc = legacy if 'data:image' in legacy else url_for('static', filename=legacy) %}
+      <button type="button" class="eg-item" data-zoom="{{ lsrc }}" data-cap="Electrode placement"><img src="{{ lsrc }}" alt="Electrode placement" loading="lazy" onerror="this.closest('.eg-item').style.display='none'"><span>Electrode placement</span></button>
+    {% endif %}
+  </div>
+  {% endif %}
+{% endmacro %}
+
 <nav class="nav">
   <div class="wrap">
     <a class="brand" href="/"><i class="fas fa-heart-pulse"></i> Physio Expert Pro</a>
@@ -270,6 +314,7 @@ footer .dis{color:var(--red);font-weight:800}
       <input id="q" type="text" name="disease" placeholder="مثال: خشونة الركبة، الرباط الصليبي، السكتة الدماغية..." required>
       <button type="submit"><i class="fas fa-magnifying-glass"></i> ابحث</button>
     </form>
+    <p class="search-hint" id="searchHint" hidden>جارٍ البحث... لو الحالة مش موجودة هيتم توليدها بالذكاء الاصطناعي وقد يستغرق ذلك حتى نصف دقيقة.</p>
   </div>
 </header>
 
@@ -294,6 +339,7 @@ footer .dis{color:var(--red);font-weight:800}
         <div class="badges">
           <span class="badge b-blue">{{ result.category or (result.keywords or 'General').split(',')[0] }}</span>
           {% if result.evidence_level %}<span class="badge b-teal"><i class="fas fa-award"></i> {{ result.evidence_level }}</span>{% endif %}
+          {% if result.ai_generated %}<span class="badge b-gold"><i class="fas fa-wand-magic-sparkles"></i> مولّد بالذكاء الاصطناعي</span>{% endif %}
           {% if current_user.is_authenticated and not current_user.is_admin and days_left is number %}
             <span class="badge b-gold no-print"><i class="fas fa-clock"></i> {{ 'اشتراك' if current_user.is_paid else 'فترة تجريبية' }} &middot; {{ days_left }} يوم متبقٍ</span>
           {% endif %}
@@ -309,6 +355,9 @@ footer .dis{color:var(--red);font-weight:800}
         {% endif %}
       </div>
     </div>
+    {% if result.ai_generated %}
+      <div class="rh-note info no-print"><i class="fas fa-circle-info"></i><div>تم توليد هذا البروتوكول آليًا بواسطة Gemini اعتمادًا على نتائج بحث. راجعه مهنيًا قبل الاعتماد عليه.</div></div>
+    {% endif %}
     {% if not can_print_now and current_user.is_authenticated %}
       <div class="rh-note lock no-print"><i class="fas fa-lock"></i><div>
         {% if current_user.is_paid %}تتاح الطباعة بعد مرور 24 ساعة من تفعيل الاشتراك.
@@ -356,6 +405,7 @@ footer .dis{color:var(--red);font-weight:800}
         <div class="mod">
           <div class="mod-h"><div class="ic ic-blue"><i class="fas fa-bolt"></i></div><div><small>العلاج الكهربائي</small><b dir="auto">{{ result.estim_type }}</b></div></div>
           {{ kv(result.estim_params, '', 4) }}
+          {{ eg(electrode_images, result.electrode_image) }}
         </div>
         {% endif %}
         {% if show_us %}
@@ -372,8 +422,12 @@ footer .dis{color:var(--red);font-weight:800}
         <div class="card-b" id="sumPreBody"></div>
       </div>
 
-      {% if result.source_ref %}
-      <div class="card a-ref"><div class="card-b ref"><i class="fas fa-book-medical"></i><div><b>المراجع العلمية</b><div dir="auto">{{ result.source_ref }}</div></div></div></div>
+      {% if result.source_ref or result.sources %}
+      <div class="card a-ref"><div class="card-b ref"><i class="fas fa-book-medical"></i><div>
+        <b>المراجع العلمية</b>
+        {% if result.source_ref %}<div dir="auto">{{ result.source_ref }}</div>{% endif %}
+        {% if result.sources %}<div class="src-list"><b style="margin-top:8px">مصادر البحث</b>{% for s in result.sources %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer nofollow" dir="auto"><i class="fas fa-arrow-up-right-from-square" style="font-size:.7rem"></i> {{ s.title }}</a>{% endfor %}</div>{% endif %}
+      </div></div></div>
       {% endif %}
 
     </div>
@@ -389,16 +443,8 @@ footer .dis{color:var(--red);font-weight:800}
         <div class="card-b">
           <div class="mod-h"><div class="ic ic-blue"><i class="fas fa-bolt"></i></div><div><small>النوع</small><b dir="auto">{{ result.estim_type }}</b></div></div>
           {{ kv(result.estim_params) }}
-          {% if result.electrode_image %}
-            <div style="text-align:center;margin-top:14px;padding:10px;border:1px solid var(--line);border-radius:12px">
-              <small style="color:var(--muted);font-weight:700">دليل وضع الإلكترود</small><br>
-              {% if 'data:image' in result.electrode_image %}
-                <img src="{{ result.electrode_image }}" alt="Electrode placement" style="max-width:100%;max-height:160px;border-radius:10px;margin-top:6px">
-              {% else %}
-                <img src="{{ url_for('static', filename=result.electrode_image) }}" alt="Electrode placement" style="max-width:100%;max-height:160px;border-radius:10px;margin-top:6px" onerror="this.parentNode.style.display='none'">
-              {% endif %}
-            </div>
-          {% endif %}
+          {% if electrode_images or result.electrode_image %}<div class="goal" style="border:0;margin-top:14px;padding-top:0"><b>دليل وضع الإلكترود</b></div>{% endif %}
+          {{ eg(electrode_images, result.electrode_image, True) }}
           {% if result.estim_role %}<div class="goal"><b>الهدف العلاجي:</b> <span dir="auto">{{ result.estim_role }}</span></div>{% endif %}
         </div>
       </div>
@@ -455,6 +501,7 @@ footer .dis{color:var(--red);font-weight:800}
     <div class="big"><i class="fas fa-magnifying-glass"></i></div>
     <h3 style="margin:0 0 6px;font-weight:800">لم يتم العثور على نتائج</h3>
     <p style="margin:0;color:var(--muted)">جرّب البحث بكلمات مثل: الركبة، الكتف، أو السكتة الدماغية.</p>
+    {% if ai_notice %}<p class="ai-note">{{ ai_notice }}</p>{% endif %}
   </section>
 {% else %}
   <section class="card empty">
@@ -482,6 +529,37 @@ footer .dis{color:var(--red);font-weight:800}
 
 <script>window.PE_EXERCISE_IMAGES = {{ exercise_images|default({})|tojson }};</script>
 <script>
+(function () {
+  var sf = document.querySelector('.search');
+  if (sf) sf.addEventListener('submit', function () {
+    var b = sf.querySelector('button'); if (b) { b.disabled = true; b.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جارٍ البحث...'; }
+    var hint = document.getElementById('searchHint'); if (hint) hint.hidden = false;
+  });
+  function peZoom(items, start) {
+    if (!items || !items.length) return;
+    var i = start || 0;
+    var o = document.createElement('div'); o.className = 'zoom';
+    var im = document.createElement('img'), cap = document.createElement('p'), cnt = document.createElement('span'); cnt.className = 'zoom-n';
+    function mk(cls, txt, label) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = txt; b.setAttribute('aria-label', label); return b; }
+    var bx = mk('zoom-x', '\u00d7', 'إغلاق'), bp = mk('zoom-nav zoom-prev', '\u203a', 'السابق'), bn = mk('zoom-nav zoom-next', '\u2039', 'التالي');
+    function show(n) { i = (n + items.length) % items.length; im.src = items[i].url; im.alt = items[i].alt || ''; cap.textContent = items[i].alt || ''; cnt.textContent = items.length > 1 ? (i + 1) + ' / ' + items.length : ''; }
+    function close() { o.remove(); document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; }
+    function onKey(ev) { if (ev.key === 'Escape') close(); else if (ev.key === 'ArrowLeft') show(i + 1); else if (ev.key === 'ArrowRight') show(i - 1); }
+    bx.addEventListener('click', close); bp.addEventListener('click', function () { show(i - 1); }); bn.addEventListener('click', function () { show(i + 1); });
+    o.addEventListener('click', function (ev) { if (ev.target === o) close(); });
+    o.appendChild(im); o.appendChild(cap); o.appendChild(cnt); o.appendChild(bx);
+    if (items.length > 1) { o.appendChild(bp); o.appendChild(bn); }
+    document.addEventListener('keydown', onKey); document.body.style.overflow = 'hidden'; document.body.appendChild(o); show(i);
+  }
+  window.peZoom = peZoom;
+  document.addEventListener('click', function (e) {
+    var z = e.target.closest ? e.target.closest('[data-zoom]') : null;
+    if (!z) return;
+    var group = z.closest('.eg');
+    var nodes = group ? Array.prototype.slice.call(group.querySelectorAll('[data-zoom]')) : [z];
+    peZoom(nodes.map(function (n) { return { url: n.getAttribute('data-zoom'), alt: n.getAttribute('data-cap') || '' }; }), nodes.indexOf(z));
+  });
+})();
 (function () {
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -542,7 +620,7 @@ footer .dis{color:var(--red);font-weight:800}
   function imagesFor(name) {
     var list = IMG[key(name)] || [];
     return list.map(function (x) { return typeof x === 'string' ? { url: x, alt: name } : x; })
-      .filter(function (x) { return x && typeof x.url === 'string' && /^(https:\/\/|\/static\/|data:image\/)/.test(x.url); });
+      .filter(function (x) { return x && typeof x.url === 'string' && /^(https:\/\/|\/(static|exercise-image|electrode-image)\/|data:image\/)/.test(x.url); });
   }
   var anyImages = phases.some(function (p) { return p.items.some(function (i) { return imagesFor(i.name).length; }); });
 
@@ -575,6 +653,8 @@ footer .dis{color:var(--red);font-weight:800}
           var r = el('tr');
           var c1 = el('td', 'n'); c1.appendChild(el('span', '', String(n)));
           var c2 = el('td', 'name'); var s = el('strong', '', it.name); s.dir = 'auto'; c2.appendChild(s);
+          var gi = imagesFor(it.name);
+          if (gi.length) { var ib = el('button', 'img-btn'); ib.type = 'button'; ib.title = 'عرض بطاقة التمرين'; ib.innerHTML = '<i class="fas fa-image"></i>'; ib.addEventListener('click', function () { peZoom(gi, 0); }); s.appendChild(ib); }
           var c3 = el('td', 'dose');
           if (it.dose) { var dc = el('span', 'dose-chip', it.dose); dc.dir = 'auto'; c3.appendChild(dc); } else { c3.appendChild(el('span', 'dash', '—')); }
           r.appendChild(c1); r.appendChild(c2); r.appendChild(c3); tb.appendChild(r);
@@ -603,9 +683,8 @@ footer .dis{color:var(--red);font-weight:800}
         head.appendChild(hb); head.appendChild(el('span', 'cnt', p.items.length + ' تمارين'));
         sec.appendChild(head);
         var wrap = el('div', 'tbl-wrap'); var t = el('table', 'pe');
-        var hasImg = p.items.some(function (i) { return imagesFor(i.name).length; });
         var thd = el('thead'), htr = el('tr');
-        ['#', 'التمرين', 'الجرعة'].concat(hasImg ? ['صورة'] : []).forEach(function (h, i) { htr.appendChild(el('th', i === 2 ? 'hd-dose' : '', h)); });
+        ['#', 'التمرين', 'الجرعة'].forEach(function (h, i) { htr.appendChild(el('th', i === 2 ? 'hd-dose' : '', h)); });
         thd.appendChild(htr); t.appendChild(thd);
         var tb2 = el('tbody');
         p.items.forEach(function (it) {
@@ -614,23 +693,20 @@ footer .dis{color:var(--red);font-weight:800}
           var c1 = el('td', 'n'); c1.appendChild(el('span', '', String(n2)));
           var c2 = el('td', 'name'); var s = el('strong', '', it.name); s.dir = 'auto'; c2.appendChild(s);
           if (it.instr) { var ins = el('span', 'instr', it.instr); ins.dir = 'auto'; c2.appendChild(ins); }
+          var imgs = imagesFor(it.name);
+          if (imgs.length) {
+            var mw = el('div', 'ex-media');
+            imgs.forEach(function (g, gi2) {
+              var tbn = el('button', 'ex-thumb'); tbn.type = 'button'; tbn.title = 'تكبير بطاقة التمرين';
+              var tim = el('img'); tim.loading = 'lazy'; tim.src = g.url; tim.alt = g.alt || it.name; tbn.appendChild(tim);
+              tbn.addEventListener('click', function () { peZoom(imgs, gi2); });
+              mw.appendChild(tbn);
+            });
+            c2.appendChild(mw);
+          }
           var c3 = el('td', 'dose');
           if (it.dose) { var dc = el('span', 'dose-chip', it.dose); dc.dir = 'auto'; c3.appendChild(dc); } else { c3.appendChild(el('span', 'dash', '—')); }
           r.appendChild(c1); r.appendChild(c2); r.appendChild(c3);
-          if (hasImg) {
-            var c4 = el('td'), imgs = imagesFor(it.name);
-            if (imgs.length) {
-              var im = el('img', 'thumb'); im.loading = 'lazy'; im.src = imgs[0].url; im.alt = imgs[0].alt || it.name;
-              c4.appendChild(im);
-              if (imgs.length > 1) {
-                var cn = el('span', 'thumb-n', '1 / ' + imgs.length), idx = 0;
-                im.title = 'اضغط لعرض الصورة التالية';
-                im.addEventListener('click', function () { idx = (idx + 1) % imgs.length; im.src = imgs[idx].url; im.alt = imgs[idx].alt || it.name; cn.textContent = (idx + 1) + ' / ' + imgs.length; });
-                c4.appendChild(cn);
-              }
-            }
-            r.appendChild(c4);
-          }
           tb2.appendChild(r);
         });
         t.appendChild(tb2); wrap.appendChild(t); sec.appendChild(wrap); det.appendChild(sec);
