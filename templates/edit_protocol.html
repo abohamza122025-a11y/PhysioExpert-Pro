@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Protocol - Physio Expert Admin</title>
+    <title>Edit Protocol - Physio Expert</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        body { background-color: #f4f7f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        .card { border-radius: 15px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-        .form-label { font-weight: 700; color: #1e3c72; }
-        .sec-title { border-left: 5px solid #0d6efd; padding-left: 12px; color: #1e3c72; margin: 0 0 18px; font-weight: 700; }
+        body { background-color: #f8f9fa; }
+        .card { border-radius: 15px; border: none; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .form-label { font-weight: bold; color: #1e3c72; }
+        .current-img { max-height: 150px; border-radius: 10px; border: 2px solid #ddd; margin-bottom: 15px; }
 
         /* ---------- visual exercise editor ---------- */
         .ex-tabs { display: inline-flex; background: #e9edf6; border-radius: 10px; padding: 3px; margin-bottom: 12px; }
@@ -37,125 +37,154 @@
         @media (max-width: 760px) { .ex-row { grid-template-columns: 1fr; } .ex-row .n { display: none; } }
     </style>
 </head>
-<body>
-<div class="container py-4" style="max-width: 1100px;">
+<body class="py-5">
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="mb-0 text-primary"><i class="fas fa-pen-to-square me-2"></i> Edit Protocol</h3>
-        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-right me-1"></i> Back to dashboard</a>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2 class="text-primary fw-bold">Edit: {{ protocol.disease_name }}</h2>
+                    <a href="/admin" class="btn btn-outline-secondary rounded-pill px-4">Cancel</a>
+                </div>
+
+                <form action="/admin/edit/{{ protocol.id }}" method="POST" enctype="multipart/form-data" id="protocolForm">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Disease Name</label>
+                            <input type="text" name="disease_name" class="form-control" value="{{ protocol.disease_name }}" required>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">Category</label>
+                            {% set cats = ['Orthopedics', 'Sports Medicine', 'Neurology', 'Pediatrics', 'Geriatrics', 'Cardiopulmonary', 'Integumentary', 'General'] %}
+                            <select name="category" class="form-select">
+                                {% if protocol.category and protocol.category not in cats %}
+                                <option value="{{ protocol.category }}" selected>{{ protocol.category }}</option>
+                                {% endif %}
+                                {% for c in cats %}
+                                <option value="{{ c }}" {% if protocol.category == c %}selected{% endif %}>{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Keywords</label>
+                            <input type="text" name="keywords" class="form-control" value="{{ protocol.keywords }}">
+                        </div>
+                        
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" class="form-control" rows="3">{{ protocol.description }}</textarea>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Electro Type</label>
+                            <input type="text" name="estim_type" class="form-control" value="{{ protocol.estim_type }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Electro Params</label>
+                            <textarea name="estim_params" class="form-control" rows="2">{{ protocol.estim_params or '' }}</textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Electro Role</label>
+                            <textarea name="estim_role" class="form-control" rows="2">{{ protocol.estim_role or '' }}</textarea>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">US Type</label>
+                            <input type="text" name="us_type" class="form-control" value="{{ protocol.us_type }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">US Params</label>
+                            <textarea name="us_params" class="form-control" rows="2">{{ protocol.us_params or '' }}</textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">US Role</label>
+                            <textarea name="us_role" class="form-control" rows="2">{{ protocol.us_role or '' }}</textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-text mt-0">اكتب معاملات الكهرباء والموجات بالشكل <b>الاسم: القيمة</b> مفصولة بـ <b>|</b> أو سطر جديد، علشان تظهر في جدول مرتب. مثال: <code>Frequency: 80 Hz | Duration: 20 min</code></div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label d-block">Exercises</label>
+                            <div class="d-flex flex-wrap align-items-center">
+                                <div class="ex-tabs" role="tablist">
+                                    <button type="button" id="tabVisual" class="on">Visual editor</button>
+                                    <button type="button" id="tabHtml">HTML (advanced)</button>
+                                </div>
+                                <span class="ex-summary" id="exSummary"></span>
+                            </div>
+
+                            <div id="rawNote" class="raw-note" hidden>الصيغة الحالية مش مقروءة للمحرر المرئي (مفيش قائمة تمارين واضحة)، فتم فتح وضع الـ HTML. تقدر تعدّله هنا زي ما هو.</div>
+                            <div id="exEditor"></div>
+
+                            <div id="htmlBox" hidden>
+                                <label class="form-label" for="exercises_list">Exercises List (HTML Allowed)</label>
+                                <textarea id="exercises_list" name="exercises_list" class="form-control" rows="8" style="font-family: Consolas, monospace; font-size: .85rem;">{{ protocol.exercises_list }}</textarea>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Frequency</label>
+                            <input type="text" name="ex_frequency" class="form-control" value="{{ protocol.ex_frequency or '' }}" placeholder="e.g. 3-5x/week">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Intensity</label>
+                            <input type="text" name="ex_intensity" class="form-control" value="{{ protocol.ex_intensity or '' }}" placeholder="e.g. Pain-free range">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Exercises Role</label>
+                            <input type="text" name="exercises_role" class="form-control" value="{{ protocol.exercises_role }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Progression</label>
+                            <textarea name="ex_progression" class="form-control" rows="2">{{ protocol.ex_progression or '' }}</textarea>
+                        </div>
+
+                        <div class="col-md-8">
+                            <label class="form-label">Scientific Reference</label>
+                            <input type="text" name="source_ref" class="form-control" value="{{ protocol.source_ref }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Evidence Level</label>
+                            <input type="text" name="evidence_level" class="form-control" value="{{ protocol.evidence_level or '' }}" placeholder="e.g. Grade B (empty = hidden)">
+                        </div>
+
+                        <div class="col-md-12">
+                            <label for="video_link" class="form-label">Video Link (YouTube)</label>
+                            <input type="text" class="form-control" name="video_link" value="{{ protocol.video_link or '' }}">
+                        </div>
+
+                        <div class="col-md-12">
+                            <label for="notes" class="form-label">Notes / Clinical Tips</label>
+                            <textarea class="form-control" name="notes" rows="4">{{ protocol.notes or '' }}</textarea>
+                            <div class="form-text">ابدأ كل فقرة بـ <b>Diagnosis:</b> أو <b>Manual Therapy:</b> أو <b>Precautions:</b> أو <b>Ultrasound cautions:</b> علشان تظهر في كروت ملونة.</div>
+                        </div>
+
+                        <div class="col-12 mt-4">
+                            <div class="p-3 bg-light rounded border">
+                                <label class="form-label text-danger d-block">Update Electrode Image</label>
+                                {% if protocol.electrode_image %}
+                                    <img src="{{ protocol.electrode_image }}" class="current-img d-block">
+                                {% endif %}
+                                <input type="file" name="electrode_image" class="form-control" accept="image/*">
+                                <small class="text-muted">Leaving this empty will keep the current image. لو عايز أكتر من صورة للحالة استخدم قسم Electrode Placement Images في لوحة الأدمن.</small>
+                            </div>
+                        </div>
+
+                        <div class="col-12 text-center mt-5">
+                            <button type="submit" class="btn btn-primary btn-lg px-5 rounded-pill shadow">Save Changes</button>
+                        </div>
+                    </div>
+                </form>
+                </div>
+        </div>
     </div>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-          {{ message }} <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-      {% endfor %}
-    {% endwith %}
-
-    <form method="POST" enctype="multipart/form-data" id="protocolForm">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-
-        {# ---------- basics ---------- #}
-        <div class="card p-4 mb-4">
-            <h5 class="sec-title">Basic information</h5>
-            <div class="row g-3">
-                <div class="col-md-5">
-                    <label class="form-label">Disease Name</label>
-                    <input type="text" name="disease_name" class="form-control" value="{{ protocol.disease_name or '' }}" required>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Category</label>
-                    {% set cats = ['Orthopedics', 'Sports Medicine', 'Neurology', 'Pediatrics', 'Geriatrics', 'Cardiopulmonary', 'Integumentary', 'General'] %}
-                    <select name="category" class="form-select">
-                        {% if protocol.category and protocol.category not in cats %}<option value="{{ protocol.category }}" selected>{{ protocol.category }}</option>{% endif %}
-                        {% for c in cats %}<option value="{{ c }}" {{ 'selected' if protocol.category == c else '' }}>{{ c }}</option>{% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label">Keywords</label>
-                    <input type="text" name="keywords" class="form-control" value="{{ protocol.keywords or '' }}">
-                </div>
-                <div class="col-12">
-                    <label class="form-label">Clinical Description</label>
-                    <textarea name="description" class="form-control" rows="4">{{ protocol.description or '' }}</textarea>
-                </div>
-            </div>
-        </div>
-
-        {# ---------- modalities ---------- #}
-        <div class="card p-4 mb-4">
-            <h5 class="sec-title">Electrotherapy &amp; Ultrasound</h5>
-            <p class="small text-muted">اكتب المعاملات بالشكل <b>الاسم: القيمة</b> مفصولة بـ <b>|</b> أو سطر جديد، علشان تظهر في جدول مرتب. مثال: <code>Frequency: 80 Hz | Duration: 20 min</code></p>
-            <div class="row g-3">
-                <div class="col-md-4"><label class="form-label">Electro Type</label><input type="text" name="estim_type" class="form-control" value="{{ protocol.estim_type or '' }}"></div>
-                <div class="col-md-4"><label class="form-label">Electro Params</label><textarea name="estim_params" class="form-control" rows="2">{{ protocol.estim_params or '' }}</textarea></div>
-                <div class="col-md-4"><label class="form-label">Electro Role</label><textarea name="estim_role" class="form-control" rows="2">{{ protocol.estim_role or '' }}</textarea></div>
-                <div class="col-md-4"><label class="form-label">US Type</label><input type="text" name="us_type" class="form-control" value="{{ protocol.us_type or '' }}"></div>
-                <div class="col-md-4"><label class="form-label">US Params</label><textarea name="us_params" class="form-control" rows="2">{{ protocol.us_params or '' }}</textarea></div>
-                <div class="col-md-4"><label class="form-label">US Role</label><textarea name="us_role" class="form-control" rows="2">{{ protocol.us_role or '' }}</textarea></div>
-            </div>
-        </div>
-
-        {# ---------- exercises (visual editor) ---------- #}
-        <div class="card p-4 mb-4">
-            <h5 class="sec-title">Therapeutic Exercises</h5>
-
-            <div class="d-flex flex-wrap align-items-center">
-                <div class="ex-tabs" role="tablist">
-                    <button type="button" id="tabVisual" class="on">Visual editor</button>
-                    <button type="button" id="tabHtml">HTML (advanced)</button>
-                </div>
-                <span class="ex-summary" id="exSummary"></span>
-            </div>
-
-            <div id="rawNote" class="raw-note" hidden>الصيغة الحالية مش مقروءة للمحرر المرئي (مفيش قائمة تمارين واضحة)، فتم فتح وضع الـ HTML. تقدر تعدّله هنا زي ما هو.</div>
-            <div id="exEditor"></div>
-
-            <div id="htmlBox" hidden>
-                <label class="form-label" for="exercises_list">Exercises List (HTML Allowed)</label>
-                <textarea id="exercises_list" name="exercises_list" class="form-control" rows="10" style="font-family: Consolas, monospace; font-size: .85rem;">{{ protocol.exercises_list or '' }}</textarea>
-            </div>
-
-            <div class="row g-3 mt-1">
-                <div class="col-md-4"><label class="form-label">Frequency</label><input type="text" name="ex_frequency" class="form-control" value="{{ protocol.ex_frequency or '' }}" placeholder="e.g. 3-5x/week"></div>
-                <div class="col-md-4"><label class="form-label">Intensity</label><input type="text" name="ex_intensity" class="form-control" value="{{ protocol.ex_intensity or '' }}" placeholder="e.g. Pain-free range"></div>
-                <div class="col-md-4"><label class="form-label">Exercises Role</label><input type="text" name="exercises_role" class="form-control" value="{{ protocol.exercises_role or '' }}"></div>
-                <div class="col-12"><label class="form-label">Progression</label><textarea name="ex_progression" class="form-control" rows="2">{{ protocol.ex_progression or '' }}</textarea></div>
-            </div>
-        </div>
-
-        {# ---------- references / notes ---------- #}
-        <div class="card p-4 mb-4">
-            <h5 class="sec-title">References, notes &amp; media</h5>
-            <div class="row g-3">
-                <div class="col-md-8"><label class="form-label">Scientific Reference</label><input type="text" name="source_ref" class="form-control" value="{{ protocol.source_ref or '' }}"></div>
-                <div class="col-md-4"><label class="form-label">Evidence Level</label><input type="text" name="evidence_level" class="form-control" value="{{ protocol.evidence_level or '' }}" placeholder="e.g. Grade B (leave empty to hide)"></div>
-                <div class="col-12"><label class="form-label">Video Link (YouTube)</label><input type="text" name="video_link" class="form-control" value="{{ protocol.video_link or '' }}"></div>
-                <div class="col-12">
-                    <label class="form-label">Notes</label>
-                    <textarea name="notes" class="form-control" rows="6" placeholder="Diagnosis: ...&#10;&#10;Manual Therapy: ...&#10;&#10;Precautions: ...">{{ protocol.notes or '' }}</textarea>
-                    <div class="form-text">ابدأ كل فقرة بـ <b>Diagnosis:</b> أو <b>Manual Therapy:</b> أو <b>Precautions:</b> أو <b>Ultrasound cautions:</b> علشان تظهر في كروت ملونة.</div>
-                </div>
-                <div class="col-12 bg-light p-3 rounded border">
-                    <label class="form-label"><i class="fas fa-image me-2"></i> Electrode Placement Image (single, legacy)</label>
-                    {% if protocol.electrode_image and 'data:image' in protocol.electrode_image %}
-                        <div class="mb-2"><img src="{{ protocol.electrode_image }}" alt="Current electrode image" style="max-height:120px;border-radius:8px;border:1px solid #dee2e6"></div>
-                    {% endif %}
-                    <input type="file" name="electrode_image" class="form-control" accept="image/png,image/jpeg,image/webp">
-                    <div class="form-text">لو عايز أكتر من صورة للحالة استخدم قسم <a href="{{ url_for('admin_dashboard') }}#electrode-images">Electrode Placement Images</a> في لوحة الأدمن.</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="d-flex gap-2 mb-5">
-            <button type="submit" class="btn btn-primary px-5 fw-bold"><i class="fas fa-floppy-disk me-1"></i> Save changes</button>
-            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
-        </div>
-    </form>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 (function () {
   var ta = document.getElementById('exercises_list');
