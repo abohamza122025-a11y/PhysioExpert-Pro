@@ -95,6 +95,34 @@
                 </div>
             </div>
 
+            <div class="card mb-4 p-4 border-start border-success border-5" id="exercise-format">
+                <h4 class="text-success mb-1"><i class="fas fa-wand-magic-sparkles"></i> Standardize Exercises Format</h4>
+                <p class="small text-secondary mb-3">
+                    بيحوّل تمارين كل الحالات القديمة للصيغة المنظمة (مراحل، اسم التمرين، الشرح، الجرعة) مرة واحدة. العرض في الموقع مش بيتغير.
+                    الحالات اللي تمارينها نص عادي أو صيغة غير مفهومة بتتخطى وبتتسجل في الرسالة. وقبل التحويل بيتحفظ الأصل علشان تقدر ترجّعه.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <form method="POST" action="{{ url_for('admin_normalize_exercises') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="mode" value="preview">
+                        <button type="submit" class="btn btn-outline-success"><i class="fas fa-eye me-1"></i> Preview (no changes)</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('admin_normalize_exercises') }}"
+                          onsubmit="return confirm('Convert the exercises of ALL legacy protocols to the structured format? The originals are saved so you can restore them.')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="mode" value="apply">
+                        <button type="submit" class="btn btn-success"><i class="fas fa-check-double me-1"></i> Convert all protocols</button>
+                    </form>
+                    {% if backup_count %}
+                    <form method="POST" action="{{ url_for('admin_restore_exercises') }}"
+                          onsubmit="return confirm('Restore the ORIGINAL exercises for {{ backup_count }} protocols? Any edits made after the conversion will be lost.')">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-outline-danger"><i class="fas fa-rotate-left me-1"></i> Restore originals ({{ backup_count }})</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+
             <div class="card mb-4 p-4 border-start border-info border-5" id="electrode-images">
                 <h4 class="text-info mb-1"><i class="fas fa-bolt"></i> Electrode Placement Images</h4>
                 <p class="small text-secondary mb-3">اختار الحالة وارفع صور أماكن الإلكترود (PNG / JPG / WEBP، لحد 2 ميجا للصورة، وتقدر ترفع لحد 6 صور مرة واحدة). بتظهر تلقائيًا في بروتوكول الحالة.</p>
