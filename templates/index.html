@@ -110,7 +110,14 @@ table.pe tbody tr:hover td{background:#fafbff}
 table.pe td.n{width:44px;text-align:center;color:#8590a8;font-weight:800;font-size:.8rem}
 table.pe td.n span{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blue-soft);color:var(--blue)}
 table.pe td.name strong{display:block;color:var(--navy);font-weight:800;line-height:1.5}
-table.pe td.name .instr{display:block;color:#5b6682;font-size:.86rem;line-height:1.85;margin-top:3px}
+table.pe td.name .instr{display:block;color:#5b6682;font-size:.86rem;line-height:1.85;margin-top:4px}
+.ins-main{color:#46526c;margin-bottom:4px}
+.ins-row{display:grid;grid-template-columns:112px 1fr;gap:10px;padding:5px 0;border-top:1px dashed var(--line-2)}
+.ins-lbl{font-weight:800;font-size:.72rem;color:var(--navy-2);background:var(--blue-soft);border-radius:8px;padding:1px 8px;height:fit-content;text-align:center;line-height:1.7;margin-top:2px}
+.ins-tips .ins-lbl{background:var(--teal-soft);color:#0b7c6e}
+.ins-avoid .ins-lbl,.ins-stop-if .ins-lbl{background:var(--red-soft);color:var(--red)}
+.ins-progress .ins-lbl,.ins-regress .ins-lbl{background:var(--gold-soft);color:#8a6414}
+.ins-steps{margin:0;padding-inline-start:20px}.ins-steps li{margin:0 0 2px;padding:0}
 table.pe td.dose{width:150px}
 .a-ex table.pe td.dose{width:176px}
 .a-ex .dose-chip{font-size:.76rem;padding:1px 9px}
@@ -222,7 +229,16 @@ footer .dis{color:var(--red);font-weight:800}
   .search button{padding:11px 0;justify-content:center}
   .rh-in{padding:18px}
   .rh-note{margin:0 18px 16px}
-  table.pe td.dose{width:auto}
+  table.pe thead{display:none}
+  table.pe tbody tr:not(.phase-row){display:grid;grid-template-columns:34px 1fr;column-gap:8px;padding:11px 12px;border-bottom:1px solid var(--line-2)}
+  table.pe tbody tr:not(.phase-row) td{border:0;padding:0;background:transparent!important}
+  table.pe tbody tr:not(.phase-row) td.n{grid-row:1 / span 2;padding-top:2px}
+  table.pe tbody tr:not(.phase-row) td.name{grid-column:2}
+  table.pe tbody tr:not(.phase-row) td.dose{grid-column:2;width:auto;margin-top:8px}
+  table.pe tbody tr.phase-row{display:block}
+  table.pe tbody tr.phase-row td{display:block}
+  .ins-row{grid-template-columns:1fr;gap:3px}
+  .ins-lbl{justify-self:start}
   table.pe thead th.hd-dose{display:none}
   .kpis{grid-template-columns:repeat(2,1fr)}
   .kpi{padding:11px;gap:9px}
@@ -592,12 +608,10 @@ footer .dis{color:var(--red);font-weight:800}
     Array.prototype.forEach.call(src.children, function (node) {
       var t = node.tagName;
       if (t === 'H4' || t === 'H5') {
-        var txt = norm(node.textContent), goal = '', i = txt.indexOf(': ');
-        if (i > 0) { goal = txt.slice(i + 2); txt = txt.slice(0, i); }
-        cur = newPhase(txt, goal);
+        cur = newPhase(norm(node.textContent), ''); cur.full = cur.title; cur.explicit = false;
       } else if (t === 'P' && node.classList.contains('phase-goal')) {
         if (!cur) cur = newPhase('', '');
-        cur.goal = norm(node.textContent.replace(/^\s*Goal:\s*/i, ''));
+        cur.goal = norm(node.textContent.replace(/^\s*Goal:\s*/i, '')); cur.explicit = true;
       } else if (t === 'UL' || t === 'OL') {
         if (!cur) cur = newPhase('', '');
         $$('li', node).forEach(function (li) {
@@ -606,12 +620,17 @@ footer .dis{color:var(--red);font-weight:800}
           var dose = it ? norm(it.textContent).replace(/^\(\s*/, '').replace(/\s*\)$/, '') : '';
           var c = li.cloneNode(true);
           $$('b,i', c).forEach(function (x) { x.remove(); });
-          var instr = norm(c.textContent).replace(/^[:\-\s]+/, '');
+          $$('br', c).forEach(function (x) { x.replaceWith(document.createTextNode('\n')); });
+          var instr = c.textContent.split('\n').map(function (l) { return norm(l); }).filter(Boolean).join('\n').replace(/^[:\-\s]+/, '');
           if (name) cur.items.push({ name: name, dose: dose, instr: instr });
         });
       }
     });
   }
+  phases.forEach(function (p) {                       // الصيغة القديمة: "اسم المرحلة: الهدف" في العنوان نفسه
+    var i = p.full ? p.full.indexOf(': ') : -1;
+    if (!p.explicit && i > 0) { p.title = p.full.slice(0, i); p.goal = p.full.slice(i + 2); }
+  });
   var total = phases.reduce(function (a, p) { return a + p.items.length; }, 0);
 
   /* ---------- images ---------- */
@@ -623,6 +642,26 @@ footer .dis{color:var(--red);font-weight:800}
       .filter(function (x) { return x && typeof x.url === 'string' && /^(https:\/\/|\/(static|exercise-image|electrode-image)\/|data:image\/)/.test(x.url); });
   }
   var anyImages = phases.some(function (p) { return p.items.some(function (i) { return imagesFor(i.name).length; }); });
+
+  /* ---------- structured instructions (summary line + Start/Steps/Tips/Avoid/...) ---------- */
+  var LBL = { 'start': 'وضع البداية', 'position': 'وضع البداية', 'steps': 'خطوات الأداء', 'tips': 'نقاط مهمة', 'avoid': 'تجنّب',
+              'progress': 'التدرّج', 'regress': 'للتسهيل', 'stop if': 'توقّف إذا', 'target': 'العضلات المستهدفة', 'equipment': 'الأدوات' };
+  function buildInstr(text) {
+    var box = el('div', 'instr');
+    text.split('\n').forEach(function (line) {
+      var m = /^(start|position|steps|tips|avoid|progress|regress|stop if|target|equipment)\s*:\s*(.*)$/i.exec(line);
+      if (!m) { var p = el('div', 'ins-main', line); p.dir = 'auto'; box.appendChild(p); return; }
+      var k = m[1].toLowerCase(), val = m[2];
+      var row = el('div', 'ins-row ins-' + k.replace(' ', '-'));
+      row.appendChild(el('span', 'ins-lbl', LBL[k]));
+      var body = el('div', 'ins-val'); body.dir = 'auto';
+      var parts = k === 'steps' ? val.split(/(?:^|\s)\d{1,2}\)\s+/).filter(function (s) { return s.trim(); }) : [];
+      if (parts.length > 1) { var ol = el('ol', 'ins-steps'); parts.forEach(function (s) { ol.appendChild(el('li', '', s.trim())); }); body.appendChild(ol); }
+      else body.textContent = val;
+      row.appendChild(body); box.appendChild(row);
+    });
+    return box;
+  }
 
   /* ---------- summary table ---------- */
   var sum = $('#sumEx');
@@ -692,7 +731,7 @@ footer .dis{color:var(--red);font-weight:800}
           var r = el('tr');
           var c1 = el('td', 'n'); c1.appendChild(el('span', '', String(n2)));
           var c2 = el('td', 'name'); var s = el('strong', '', it.name); s.dir = 'auto'; c2.appendChild(s);
-          if (it.instr) { var ins = el('span', 'instr', it.instr); ins.dir = 'auto'; c2.appendChild(ins); }
+          if (it.instr) c2.appendChild(buildInstr(it.instr));
           var imgs = imagesFor(it.name);
           if (imgs.length) {
             var mw = el('div', 'ex-media');
