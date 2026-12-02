@@ -26,10 +26,10 @@
         .mini button { border: 1px solid #d6deec; background: #fff; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; color: #53607b; }
         .mini button:hover { background: #eaf0ff; }
         .mini button.del:hover { background: #fdeeec; color: #b8433b; border-color: #f0cfcb; }
-        .ex-row { display: grid; grid-template-columns: 30px 1.1fr 2fr 1fr auto; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #eef1f7; align-items: start; }
+        .ex-row { display: grid; grid-template-columns: 30px 1fr 2.6fr 1fr auto; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #eef1f7; align-items: start; }
         .ex-row:last-child { border-bottom: 0; }
         .ex-row .n { width: 26px; height: 26px; border-radius: 50%; background: #eaf0ff; color: #2b4cc2; display: grid; place-items: center; font-size: .78rem; font-weight: 800; margin-top: 6px; }
-        .ex-row textarea { min-height: 38px; resize: vertical; }
+        .ex-row textarea { min-height: 76px; resize: vertical; font-size: .85rem; }
         .ex-add { padding: 10px 14px; background: #fafbfe; }
         .btn-soft { border: 1px dashed #9db9f0; background: #eef4ff; color: #1d3a8f; border-radius: 10px; padding: 6px 14px; font-weight: 700; font-size: .85rem; cursor: pointer; }
         .btn-soft:hover { background: #dfe9ff; }
@@ -118,6 +118,7 @@
                                 <span class="ex-summary" id="exSummary"></span>
                             </div>
 
+                            <div class="form-text mb-2">في خانة الشرح اكتب سطر أول يشرح الهدف، وبعده أسطر بالعناوين: <b>Start:</b> وضع البداية، <b>Steps:</b> الخطوات (1) 2) 3))، <b>Tips:</b> نقاط مهمة، <b>Avoid:</b> أخطاء شائعة، <b>Progress:</b> التدرّج، <b>Stop if:</b> علامات التوقف. بتظهر للمريض منظمة بألوان.</div>
                             <div id="rawNote" class="raw-note" hidden>الصيغة الحالية مش مقروءة للمحرر المرئي (مفيش قائمة تمارين واضحة)، فتم فتح وضع الـ HTML. تقدر تعدّله هنا زي ما هو.</div>
                             <div id="exEditor"></div>
 
@@ -215,11 +216,10 @@
     Array.prototype.forEach.call(root.children, function (n) {
       var t = n.tagName;
       if (t === 'H4' || t === 'H5') {
-        var txt = clean(n.textContent), goal = '', i = txt.indexOf(': ');
-        if (i > 0) { goal = txt.slice(i + 2); txt = txt.slice(0, i); }
-        cur = { title: txt, goal: goal, items: [] }; res.phases.push(cur);
+        var txt = clean(n.textContent);
+        cur = { title: txt, full: txt, explicit: false, goal: '', items: [] }; res.phases.push(cur);
       } else if (t === 'P' && n.classList.contains('phase-goal')) {
-        ensure().goal = clean(n.textContent.replace(/^\s*Goal:\s*/i, ''));
+        ensure().goal = clean(n.textContent.replace(/^\s*Goal:\s*/i, '')); cur.explicit = true;
       } else if (t === 'UL' || t === 'OL') {
         Array.prototype.forEach.call(n.querySelectorAll('li'), function (li) {
           hasLi = true;
@@ -228,10 +228,15 @@
           var dose = it ? clean(it.textContent).replace(/^\(\s*/, '').replace(/\s*\)$/, '') : '';
           var c = li.cloneNode(true);
           Array.prototype.forEach.call(c.querySelectorAll('b,i'), function (x) { x.remove(); });
-          var instr = clean(c.textContent).replace(/^[:\-\s]+/, '');
+          Array.prototype.forEach.call(c.querySelectorAll('br'), function (x) { x.replaceWith(document.createTextNode('\n')); });
+          var instr = c.textContent.split('\n').map(clean).filter(Boolean).join('\n').replace(/^[:\-\s]+/, '');
           ensure().items.push({ name: name, instr: instr, dose: dose });
         });
       }
+    });
+    res.phases.forEach(function (p) {
+      var i = p.full ? p.full.indexOf(': ') : -1;
+      if (!p.explicit && i > 0) { p.title = p.full.slice(0, i); p.goal = p.full.slice(i + 2); }
     });
     res.ok = hasLi;
     return res;
@@ -249,7 +254,8 @@
       items.forEach(function (x) {
         var li = document.createElement('li');
         li.appendChild(el('b', '', clean(x.name)));
-        if (clean(x.instr)) li.appendChild(document.createTextNode(': ' + clean(x.instr)));
+        var ls = (x.instr || '').split('\n').map(clean).filter(Boolean);
+        if (ls.length) { li.appendChild(document.createTextNode(': ')); ls.forEach(function (ln, k) { if (k) li.appendChild(document.createElement('br')); li.appendChild(document.createTextNode(ln)); }); }
         if (clean(x.dose)) { li.appendChild(document.createTextNode(' ')); li.appendChild(el('i', '', '(' + clean(x.dose) + ')')); }
         ul.appendChild(li);
       });
@@ -291,7 +297,7 @@
         row.appendChild(el('div', 'n', String(ii + 1)));
         var nm = el('input', 'form-control form-control-sm'); nm.placeholder = 'Exercise name'; nm.value = it.name;
         nm.addEventListener('input', function () { it.name = nm.value; sync(); });
-        var ins = el('textarea', 'form-control form-control-sm'); ins.placeholder = 'How to perform it'; ins.value = it.instr; ins.rows = 1;
+        var ins = el('textarea', 'form-control form-control-sm'); ins.placeholder = 'Purpose, then lines: Start: ... / Steps: 1) ... 2) ... / Tips: ... / Avoid: ... / Progress: ...'; ins.value = it.instr; ins.rows = 2;
         ins.addEventListener('input', function () { it.instr = ins.value; grow(ins); sync(); });
         var ds = el('input', 'form-control form-control-sm'); ds.placeholder = 'Dosage (e.g. 3 x 10, hold 5 s)'; ds.value = it.dose;
         ds.addEventListener('input', function () { it.dose = ds.value; sync(); });
