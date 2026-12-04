@@ -313,7 +313,7 @@ footer .dis{color:var(--red);font-weight:800}
       <button type="button" class="eg-item" data-zoom="{{ im.url }}" data-cap="{{ im.caption }}"><img src="{{ im.url }}" alt="{{ im.caption }}" loading="lazy"><span dir="auto">{{ im.caption }}</span></button>
     {% endfor %}
     {% if legacy %}
-      {% set lsrc = legacy if 'data:image' in legacy else url_for('static', filename=legacy) %}
+     {% set lsrc = legacy if (legacy.startswith('data:image') or legacy.startswith('http') or legacy.startswith('/')) else url_for('static', filename=legacy) %}
       <button type="button" class="eg-item" data-zoom="{{ lsrc }}" data-cap="Electrode placement"><img src="{{ lsrc }}" alt="Electrode placement" loading="lazy" onerror="this.closest('.eg-item').style.display='none'"><span>Electrode placement</span></button>
     {% endif %}
   </div>
