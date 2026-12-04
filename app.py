@@ -6,7 +6,7 @@ import pandas as pd
 from functools import wraps
 from datetime import datetime, timedelta
 from flask import Flask, render_template, request, redirect, url_for, flash, send_file, abort, session
-from sqlalchemy import text, inspect
+from sqlalchemy import text, inspect, func
 from html import escape as html_escape
 from html.parser import HTMLParser
 from markupsafe import escape
@@ -943,6 +943,21 @@ def _clinical_protocol_result(condition, protocol):
             match_names += [alias.get("en", ""), alias.get("ar", "")]
     match_names.append(protocol.source_condition_name or "")
 
+    # صورة الإلكترود من الجدول القديم (فورم تعديل البروتوكول)
+    legacy_image = ""
+    try:
+        keys = {_norm_name(n) for n in match_names if n}
+        keys.discard("")
+        if keys:
+            row = (Protocol.query
+                   .filter(func.lower(Protocol.disease_name).in_(list(keys)))
+                   .filter(Protocol.electrode_image.isnot(None), Protocol.electrode_image != "")
+                   .first())
+            if row:
+                legacy_image = row.electrode_image
+    except Exception as exc:
+        app.logger.exception("legacy electrode image lookup failed: %s", exc)
+
     return {
         "match_names": [n for n in match_names if n],
         "disease_name": display_name,
@@ -962,7 +977,7 @@ def _clinical_protocol_result(condition, protocol):
         "ex_progression": "",
         "evidence_level": "",
         "source_ref": content.get("scientific_reference") or "",
-        "electrode_image": "",
+        "electrode_image": legacy_image,
         "video_link": "",
         "notes": notes_text,
         "clinical_warning": "هذا البروتوكول قيد المراجعة ولم يحصل على اعتماد سريري. يجب مراجعته وتكييفه مع تقييم المريض والإرشادات المعتمدة قبل الاستخدام.",
