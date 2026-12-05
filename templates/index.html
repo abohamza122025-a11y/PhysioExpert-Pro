@@ -9,8 +9,8 @@
 <style>
 :root{
   --bg:#f3f5fa; --surface:#fff; --ink:#18213b; --muted:#667189; --line:#e2e7f1; --line-2:#eef1f7;
-  --navy:#14214f; --navy-2:#1f3a8a; --blue:#2b4cc2; --blue-soft:#eaf0ff;
-  --teal:#0f9b8a; --teal-soft:#e6f6f3; --gold:#c9972f; --gold-soft:#fbf3df;
+  --navy:#14214f; --navy-2:#2559c7; --blue:#2559c7; --blue-soft:#e4edfe;
+  --teal:#0f9b8a; --teal-soft:#e6f6f3; --gold:#2559c7; --gold-soft:#e4edfe;
   --red:#b8433b; --red-soft:#fdeeec; --amber:#9a5f08; --amber-soft:#fff6e5;
   --r:16px; --shadow:0 1px 2px rgba(20,33,79,.05),0 10px 28px rgba(20,33,79,.07);
 }
@@ -36,17 +36,17 @@ button{font-family:inherit}
 .btn-ghost{background:#fff;color:var(--navy);border-color:var(--line)}
 .btn-ghost:hover{background:var(--blue-soft);filter:none}
 .btn-danger-o{background:#fff;color:var(--red);border-color:#f0cfcb}
-.btn-gold{background:var(--gold);color:#1d1604}
+.btn-gold{background:var(--gold);color:#fff}
 .btn-print{background:var(--navy);padding:10px 20px}
 .btn[disabled]{background:#eef0f5;color:#8c95a9;border-color:var(--line);cursor:not-allowed;filter:none}
 
 /* ---------- hero ---------- */
-.hero{background:radial-gradient(900px 400px at 85% -10%,rgba(15,155,138,.28),transparent 60%),radial-gradient(700px 360px at 5% 110%,rgba(201,151,47,.18),transparent 60%),linear-gradient(135deg,#101b43 0%,#1b2f6e 100%);color:#fff;padding:44px 0 92px;text-align:center}
+.hero{background:radial-gradient(900px 400px at 85% -10%,rgba(15,155,138,.28),transparent 60%),radial-gradient(700px 360px at 5% 110%,rgba(26,140,240,.25),transparent 60%),linear-gradient(135deg,#14214f 0%,#2559c7 100%);color:#fff;padding:44px 0 92px;text-align:center}
 .hero h1{margin:0 0 6px;font-size:clamp(1.7rem,3.6vw,2.4rem);font-weight:800;letter-spacing:-.4px}
 .hero p{margin:0 auto 22px;max-width:620px;color:#cfd8f1;font-size:1rem}
 .search{max-width:760px;margin:0 auto;display:flex;gap:8px;background:#fff;border-radius:16px;padding:7px;box-shadow:0 18px 40px rgba(5,10,35,.35)}
 .search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:1rem;padding:10px 16px;color:var(--ink);text-align:right}
-.search button{border:0;border-radius:11px;background:var(--gold);color:#1d1604;font-weight:800;padding:0 26px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:.95rem}
+.search button{border:0;border-radius:11px;background:var(--gold);color:#fff;font-weight:800;padding:0 26px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:.95rem}
 .search button:hover{filter:brightness(1.06)}
 
 main{flex:1}
@@ -69,7 +69,7 @@ main{flex:1}
 .badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 13px;font-size:.78rem;font-weight:800;border:1px solid}
 .b-blue{background:var(--blue-soft);color:var(--blue);border-color:#cfdcff}
 .b-teal{background:var(--teal-soft);color:#0b7c6e;border-color:#c6ebe5}
-.b-gold{background:var(--gold-soft);color:#8a6414;border-color:#f0dfb2}
+.b-gold{background:var(--gold-soft);color:#1a3f94;border-color:#c3d4f7}
 .rh-note{margin:0 26px 20px;padding:11px 16px;border-radius:12px;font-size:.86rem;display:flex;gap:10px;align-items:flex-start}
 .rh-note.warn{background:var(--amber-soft);border:1px solid #f3dcae;color:#6f4707}
 .rh-note.info{background:var(--blue-soft);border:1px solid #cfdcff;color:#1d3a8f}
@@ -81,7 +81,7 @@ main{flex:1}
 .kpi{display:flex;align-items:center;gap:13px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(20,33,79,.04)}
 .kpi .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:1.05rem;flex-shrink:0}
 .ic-blue{background:var(--blue-soft);color:var(--blue)} .ic-teal{background:var(--teal-soft);color:var(--teal)}
-.ic-gold{background:var(--gold-soft);color:#a77a1c} .ic-red{background:var(--red-soft);color:var(--red)} .ic-amber{background:var(--amber-soft);color:var(--amber)}
+.ic-gold{background:var(--gold-soft);color:#2559c7} .ic-red{background:var(--red-soft);color:var(--red)} .ic-amber{background:var(--amber-soft);color:var(--amber)}
 .kpi small{display:block;color:var(--muted);font-size:.72rem;font-weight:700}
 .kpi b{display:block;font-size:.92rem;line-height:1.45;color:var(--ink)}
 
@@ -118,7 +118,7 @@ table.pe td.name .instr{display:block;color:#5b6682;font-size:.86rem;line-height
 .ins-lbl{font-weight:800;font-size:.72rem;color:var(--navy-2);background:var(--blue-soft);border-radius:8px;padding:1px 8px;height:fit-content;text-align:center;line-height:1.7;margin-top:2px}
 .ins-tips .ins-lbl{background:var(--teal-soft);color:#0b7c6e}
 .ins-avoid .ins-lbl,.ins-stop-if .ins-lbl{background:var(--red-soft);color:var(--red)}
-.ins-progress .ins-lbl,.ins-regress .ins-lbl{background:var(--gold-soft);color:#8a6414}
+.ins-progress .ins-lbl,.ins-regress .ins-lbl{background:var(--gold-soft);color:#1a3f94}
 .ins-steps{margin:0;padding-inline-start:20px}.ins-steps li{margin:0 0 2px;padding:0}
 table.pe td.dose{width:150px}
 .a-ex table.pe td.dose{width:176px}
@@ -275,11 +275,76 @@ footer .dis{color:var(--red);font-weight:800}
   .compact .instr{display:block!important}
   body::before{content:"Physio Expert Pro - Clinical Protocol";display:block;text-align:center;font-size:18px;font-weight:800;margin-bottom:10px}
 }
+
+/* ===================== Premium SaaS cards (v2) ===================== */
+:root{--bd:#c3d4f7;--tint:#e4edfe;--sky:#d1e0ff}
+.card{border:1.5px solid var(--bd);border-radius:18px;box-shadow:0 10px 30px rgba(37,89,199,.08)}
+.card-h{background:linear-gradient(180deg,#eef3ff,#fff);border-bottom:1.5px solid #dbe6fb;border-radius:17px 17px 0 0;font-size:1.02rem}
+.card-h i{background:var(--tint);color:var(--blue);width:30px;height:30px;border-radius:9px;display:inline-grid;place-items:center;font-size:.85rem}
+/* KPI */
+.kpi{border:1.5px solid var(--bd);border-radius:16px;background:linear-gradient(180deg,#f2f6ff,#fff);box-shadow:0 6px 18px rgba(37,89,199,.07);align-items:flex-start}
+.kpi>div:last-child{min-width:0;flex:1}
+.kpi small{color:#5c6c92}
+.kpi b{font-size:.98rem;unicode-bidi:plaintext;text-align:start;overflow-wrap:anywhere;color:var(--navy)}
+.kpi .ic-blue+div b,.kpi .ic-teal+div b{color:var(--blue)}
+/* modality cards: band + type line + params */
+.mod{padding:0;margin:14px;border:1.5px solid var(--bd);border-radius:16px;overflow:hidden;background:#fff;border-bottom:1.5px solid var(--bd)}
+.mod:last-child{border-bottom:1.5px solid var(--bd)}
+.mod.warn{background:#fffaf0;border-color:#f0d9a8}
+.mod-band{display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#d9e6ff,#eef3ff);color:var(--navy);font-weight:800;font-size:.95rem;padding:10px 14px;border-bottom:1.5px solid #cfdcff}
+.mod-band i{color:var(--blue)}
+.mod-band span{margin-inline-start:auto;font-family:'Poppins',sans-serif;font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#5c6c92}
+.mod-us .mod-band{background:linear-gradient(135deg,#d6f2ec,#eefaf7)}.mod-us .mod-band i{color:#0b7c6e}
+.mod.warn .mod-band{background:linear-gradient(135deg,#fdebc8,#fff6e5)}.mod.warn .mod-band i{color:var(--amber)}
+.mod>*:not(.mod-band){margin-inline:14px}
+.mod>*:last-child{margin-bottom:14px}
+.mod-h{margin-top:12px;margin-bottom:12px;padding:9px 12px;border:1.5px solid #cfdcff;border-inline-start:5px solid var(--blue);border-radius:12px;background:linear-gradient(90deg,#e4edfe,#fff)}
+.mod-h b{font-size:1.04rem;font-weight:800;color:var(--blue);unicode-bidi:plaintext;text-align:start;overflow-wrap:anywhere}
+.mod-h small{color:#5c6c92}
+.mod-us .mod-h,.mod-us-card .mod-h{border-color:#bfe7de;border-inline-start-color:#0f9b8a;background:linear-gradient(90deg,#e6f6f3,#fff)}
+.mod-us .mod-h b,.mod-us-card .mod-h b{color:#0b7c6e}
+.mod.warn .mod-h,.mod-us-card.warn .mod-h{border-color:#f0d9a8;border-inline-start-color:#c9852a;background:linear-gradient(90deg,#fff3da,#fff)}
+.mod.warn .mod-h b,.mod-us-card.warn .mod-h b{color:var(--amber)}
+.mod-us-card.warn{border-color:#f0d9a8}
+.card-b .mod-h{margin-top:0}
+.kv{border:1.5px solid var(--bd);border-radius:12px}
+.kv .k{background:var(--tint);color:var(--navy)}
+.kv.teal .k{background:#e6f6f3;color:#0b7c6e}
+.goal{background:#f6f9ff;border:1px dashed var(--bd);border-radius:10px;padding:9px 12px;margin-top:12px}
+/* exercises */
+table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
+.phase{border-radius:20px}
+.phase-head{background:linear-gradient(135deg,#dfe9ff,#f4f8ff);border-bottom:1.5px solid var(--bd)}
+.phase-no{background:var(--blue);box-shadow:0 6px 14px rgba(37,89,199,.3)}
+.excards{display:flex;flex-direction:column;gap:14px;padding:16px;background:linear-gradient(180deg,#f6f9ff,#fff)}
+.excard{display:grid;grid-template-columns:minmax(0,1fr) 230px;direction:ltr;background:#fff;border:1.5px solid var(--bd);border-radius:18px;overflow:hidden;box-shadow:0 8px 22px rgba(37,89,199,.07);transition:.15s}
+.excard:hover{box-shadow:0 12px 30px rgba(37,89,199,.14);border-color:#a9c0f2}
+.excard.noimg{grid-template-columns:minmax(0,1fr)}
+.exbody{direction:rtl;padding:16px 18px 14px}
+.extop{display:flex;align-items:center;gap:12px}
+.exn{flex:0 0 34px;height:34px;border-radius:11px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;font-size:.9rem}
+.exname{margin:0;font-size:1.25rem;font-weight:800;color:var(--navy);line-height:1.4;overflow-wrap:anywhere}
+.exdose{display:inline-flex;align-items:center;gap:8px;margin:10px 0 6px;background:#e6f6f3;color:#0b7c6e;border:1px solid #c6ebe5;border-radius:999px;padding:3px 14px;font-weight:700;font-size:.86rem}
+.exside{direction:ltr;background:linear-gradient(160deg,#dfe9ff,#f4f8ff);border-inline-start:1.5px solid var(--bd);padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center}
+.excard .ex-thumb{width:100%;margin:0}
+.excard .instr{margin-top:6px}
+.excard .ins-main{font-size:.95rem;color:#33405f;line-height:1.9;padding:8px 12px;background:#f6f9ff;border-radius:10px;border:1px solid #e2eafc;margin-bottom:8px}
+.excard .ins-row{display:block;border-top:0;margin-top:8px;padding:10px 12px;border:1px solid #e2eafc;border-radius:12px;background:#fff}
+.excard .ins-lbl{display:inline-block;margin-bottom:6px;font-size:.74rem;padding:2px 12px;border-radius:999px}
+.excard .ins-val{font-size:.92rem;color:#2c3957;line-height:1.85}
+.excard .ins-steps{list-style:none;counter-reset:st;padding:0;margin:0}
+.excard .ins-steps li{counter-increment:st;display:flex;gap:10px;align-items:flex-start;padding:4px 0}
+.excard .ins-steps li::before{content:counter(st);flex:0 0 24px;height:24px;border-radius:50%;background:var(--tint);color:var(--blue);font-weight:800;font-size:.78rem;display:grid;place-items:center;margin-top:3px}
+@media(max-width:700px){
+  .excard{grid-template-columns:minmax(0,1fr)}
+  .excard .exside{order:-1;border-inline-start:0;border-bottom:1.5px solid var(--bd)}
+  .exname{font-size:1.12rem}
+  .mod{margin:10px}
+}
 </style>
 <style>
-{% if not (current_user.can_print or current_user.is_admin) %}
-@media print{ body{display:none!important} }
-{% endif %}
+@media print{ body:not(.print-ok){display:none!important} }
+.print-q{font-size:.78rem;color:var(--muted);margin-top:6px;text-align:center}
 </style>
 </head>
 <body class="{{ 'has-tabs' if result else '' }}">
@@ -320,7 +385,7 @@ footer .dis{color:var(--red);font-weight:800}
 
 <nav class="nav">
   <div class="wrap">
-    <a class="brand" href="/"><i class="fas fa-heart-pulse"></i> Physio Expert Pro</a>
+    <a class="brand" href="/">{% include '_brand.html' %}</a>
     <div class="nav-actions">
       {% if current_user.is_authenticated %}
         {% if current_user.is_admin %}<a href="/admin" class="btn btn-gold"><i class="fas fa-gear"></i> لوحة الإدارة</a>{% endif %}
@@ -380,7 +445,8 @@ footer .dis{color:var(--red);font-weight:800}
       </div>
       <div class="no-print">
         {% if can_print_now %}
-          <button onclick="window.print()" class="btn btn-print"><i class="fas fa-print"></i> طباعة البروتوكول</button>
+          <button type="button" onclick="peAuthorizePrint(this)" data-title="{{ result.disease_name }}" class="btn btn-print"><i class="fas fa-print"></i> طباعة البروتوكول</button>
+          {% if not current_user.is_admin %}{% set pq = print_quota() %}<div class="print-q">متبقي لك {{ pq.remaining }} من {{ pq.included }} طباعات هذا الشهر{% if pq.extra %} + {{ pq.extra }} إضافية{% endif %}</div>{% endif %}
         {% else %}
           <button class="btn" disabled><i class="fas fa-lock"></i> الطباعة للمشتركين</button>
         {% endif %}
@@ -392,7 +458,7 @@ footer .dis{color:var(--red);font-weight:800}
     {% if not can_print_now and current_user.is_authenticated %}
       <div class="rh-note lock no-print"><i class="fas fa-lock"></i><div>
         {% if current_user.is_paid %}تتاح الطباعة بعد مرور 24 ساعة من تفعيل الاشتراك.
-        {% else %}الطباعة متاحة ضمن الاشتراك الشهري. <a href="mailto:{{ support_email }}?subject=%D8%B7%D9%84%D8%A8%20%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D9%83" style="font-weight:800;text-decoration:none">اشترك الآن &middot; 150 جنيه / شهر</a>{% endif %}
+        {% else %}الطباعة متاحة للمشتركين فقط. <a href="{{ url_for('subscription_expired') }}" style="font-weight:800;text-decoration:none">اشترك الآن &middot; {{ price_regular }} جنيه / شهر ({{ price_student }} للطلبة)</a>{% endif %}
       </div></div>
     {% endif %}
   </section>
@@ -433,15 +499,17 @@ footer .dis{color:var(--red);font-weight:800}
       <div class="card a-mod">
         <div class="card-h"><i class="fas fa-bolt"></i> الوسائل العلاجية <span class="grow"></span><button type="button" class="link no-print" data-goto="modalities">التفاصيل ←</button></div>
         {% if show_estim %}
-        <div class="mod">
-          <div class="mod-h"><div class="ic ic-blue"><i class="fas fa-bolt"></i></div><div><small>العلاج الكهربائي</small><b dir="auto">{{ result.estim_type }}</b></div></div>
+        <div class="mod mod-es">
+          <div class="mod-band"><i class="fas fa-bolt"></i> العلاج الكهربائي <span>Electrotherapy</span></div>
+          <div class="mod-h"><div class="ic ic-blue"><i class="fas fa-bolt"></i></div><div><small>نوع التيار</small><b dir="auto">{{ result.estim_type }}</b></div></div>
           {{ kv(result.estim_params, '', 4) }}
           {{ eg(electrode_images, result.electrode_image) }}
         </div>
         {% endif %}
         {% if show_us %}
-        <div class="mod {{ 'warn' if us_warn else '' }}">
-          <div class="mod-h"><div class="ic {{ 'ic-amber' if us_warn else 'ic-teal' }}"><i class="fas fa-wave-square"></i></div><div><small>الموجات فوق الصوتية</small><b dir="auto">{{ us_label }}</b></div></div>
+        <div class="mod mod-us {{ 'warn' if us_warn else '' }}">
+          <div class="mod-band"><i class="fas fa-wave-square"></i> الموجات فوق الصوتية <span>Ultrasound</span></div>
+          <div class="mod-h"><div class="ic {{ 'ic-amber' if us_warn else 'ic-teal' }}"><i class="fas fa-wave-square"></i></div><div><small>{{ 'تنبيه' if us_warn else 'نوع الموجات' }}</small><b dir="auto">{{ us_label }}</b></div></div>
           {{ kv(result.us_params, 'warn' if us_warn else 'teal', 4) }}
         </div>
         {% endif %}
@@ -472,7 +540,7 @@ footer .dis{color:var(--red);font-weight:800}
       <div class="card">
         <div class="card-h"><i class="fas fa-bolt"></i> العلاج الكهربائي</div>
         <div class="card-b">
-          <div class="mod-h"><div class="ic ic-blue"><i class="fas fa-bolt"></i></div><div><small>النوع</small><b dir="auto">{{ result.estim_type }}</b></div></div>
+          <div class="mod-h"><div class="ic ic-blue"><i class="fas fa-bolt"></i></div><div><small>نوع التيار</small><b dir="auto">{{ result.estim_type }}</b></div></div>
           {{ kv(result.estim_params) }}
           {% if electrode_images or result.electrode_image %}<div class="goal" style="border:0;margin-top:14px;padding-top:0"><b>دليل وضع الإلكترود</b></div>{% endif %}
           {{ eg(electrode_images, result.electrode_image, True) }}
@@ -481,10 +549,10 @@ footer .dis{color:var(--red);font-weight:800}
       </div>
       {% endif %}
       {% if show_us %}
-      <div class="card" {% if us_warn %}style="border-color:#f3dcae"{% endif %}>
+      <div class="card mod-us-card {{ 'warn' if us_warn else '' }}">
         <div class="card-h"><i class="fas fa-wave-square" {% if us_warn %}style="color:var(--amber)"{% endif %}></i> الموجات فوق الصوتية</div>
         <div class="card-b">
-          <div class="mod-h"><div class="ic {{ 'ic-amber' if us_warn else 'ic-teal' }}"><i class="fas fa-wave-square"></i></div><div><small>{{ 'تنبيه' if us_warn else 'النوع' }}</small><b dir="auto">{{ us_label }}</b></div></div>
+          <div class="mod-h"><div class="ic {{ 'ic-amber' if us_warn else 'ic-teal' }}"><i class="fas fa-wave-square"></i></div><div><small>{{ 'تنبيه' if us_warn else 'نوع الموجات' }}</small><b dir="auto">{{ us_label }}</b></div></div>
           {{ kv(result.us_params, 'warn' if us_warn else 'teal') }}
           {% if result.us_role %}<div class="goal"><b>الهدف العلاجي:</b> <span dir="auto">{{ result.us_role }}</span></div>{% endif %}
         </div>
@@ -742,34 +810,35 @@ footer .dis{color:var(--red);font-weight:800}
         if (p.goal) { var gp = el('p', '', p.goal); gp.dir = 'auto'; hb.appendChild(gp); }
         head.appendChild(hb); head.appendChild(el('span', 'cnt', p.items.length + ' تمارين'));
         sec.appendChild(head);
-        var wrap = el('div', 'tbl-wrap'); var t = el('table', 'pe');
-        var thd = el('thead'), htr = el('tr');
-        ['#', 'التمرين', 'الجرعة'].forEach(function (h, i) { htr.appendChild(el('th', i === 2 ? 'hd-dose' : '', h)); });
-        thd.appendChild(htr); t.appendChild(thd);
-        var tb2 = el('tbody');
+        var list = el('div', 'excards');
         p.items.forEach(function (it) {
           n2++;
-          var r = el('tr');
-          var c1 = el('td', 'n'); c1.appendChild(el('span', '', String(n2)));
-          var c2 = el('td', 'name'); var s = el('strong', '', it.name); s.dir = 'auto'; c2.appendChild(s);
-          if (it.instr) c2.appendChild(buildInstr(it.instr));
+          var card = el('article', 'excard');
+          var body = el('div', 'exbody');
+          var top = el('div', 'extop');
+          top.appendChild(el('span', 'exn', String(n2)));
+          var nm = el('h4', 'exname', it.name); nm.dir = 'auto'; top.appendChild(nm);
+          body.appendChild(top);
+          if (it.dose) {
+            var dz = el('div', 'exdose'); dz.appendChild(el('i', 'fas fa-stopwatch'));
+            var dsp = el('span', '', it.dose); dsp.dir = 'auto'; dz.appendChild(dsp); body.appendChild(dz);
+          }
+          if (it.instr) body.appendChild(buildInstr(it.instr));
+          card.appendChild(body);
           var imgs = imagesFor(it.name);
           if (imgs.length) {
-            var mw = el('div', 'ex-media');
+            var side = el('div', 'exside');
             imgs.forEach(function (g, gi2) {
               var tbn = el('button', 'ex-thumb'); tbn.type = 'button'; tbn.title = 'تكبير بطاقة التمرين';
               var tim = el('img'); tim.loading = 'lazy'; tim.src = g.url; tim.alt = g.alt || it.name; tbn.appendChild(tim);
               tbn.addEventListener('click', function () { peZoom(imgs, gi2); });
-              mw.appendChild(tbn);
+              side.appendChild(tbn);
             });
-            c2.appendChild(mw);
-          }
-          var c3 = el('td', 'dose');
-          if (it.dose) { var dc = el('span', 'dose-chip', it.dose); dc.dir = 'auto'; c3.appendChild(dc); } else { c3.appendChild(el('span', 'dash', '—')); }
-          r.appendChild(c1); r.appendChild(c2); r.appendChild(c3);
-          tb2.appendChild(r);
+            card.appendChild(side);
+          } else { card.classList.add('noimg'); }
+          list.appendChild(card);
         });
-        t.appendChild(tb2); wrap.appendChild(t); sec.appendChild(wrap); det.appendChild(sec);
+        sec.appendChild(list); det.appendChild(sec);
       });
     }
   }
@@ -827,6 +896,24 @@ footer .dis{color:var(--red);font-weight:800}
     pre.hidden = false;
   }
 })();
+</script>
+<script>
+function peAuthorizePrint(btn){
+  var fd=new FormData();
+  fd.append('csrf_token','{{ csrf_token }}');
+  fd.append('title',btn.dataset.title||document.title);
+  btn.disabled=true;
+  fetch('{{ url_for("print_authorize") }}',{method:'POST',body:fd,credentials:'same-origin'})
+   .then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});})
+   .then(function(x){
+     btn.disabled=false;
+     if(x.j.ok){document.body.classList.add('print-ok');window.print();}
+     else if(x.j.reason==='quota_exhausted'){
+       if(confirm('استهلكت طباعات هذا الشهر. الطباعة الإضافية بـ '+x.j.price+' جنيه. تفتح تعليمات الدفع؟')){location.href='{{ url_for("subscription_expired") }}#extra';}
+     } else {alert('الطباعة متاحة للمشتركين فقط.');}
+   }).catch(function(){btn.disabled=false;alert('تعذّر الاتصال. حاول مرة أخرى.');});
+}
+window.addEventListener('afterprint',function(){document.body.classList.remove('print-ok');});
 </script>
 </body>
 </html>
