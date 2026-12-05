@@ -383,6 +383,20 @@
 
                                         <td>
                                             {% if not u.is_admin %}
+                                            <form method="POST" action="{{ url_for('admin_toggle_student', user_id=u.id) }}" class="d-inline">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                                <button type="submit" class="btn btn-sm {{ 'btn-info' if u.is_student else 'btn-outline-secondary' }} me-1"
+                                                        title="Student discount (100 EGP instead of 150) - activate after receiving proof by email">
+                                                    <i class="fas fa-graduation-cap"></i> {{ 'Student: ON' if u.is_student else 'Student' }}
+                                                </button>
+                                            </form>
+                                            {% if u.is_paid %}
+                                            <form method="POST" action="{{ url_for('admin_add_extra_print', user_id=u.id) }}" class="d-inline"
+                                                  onsubmit="return confirm('Add +1 extra print (50 EGP paid) to {{ u.email }}?')">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-primary me-1" title="Extra prints balance: {{ u.extra_prints or 0 }}"><i class="fas fa-print"></i> +1 ({{ u.extra_prints or 0 }})</button>
+                                            </form>
+                                            {% endif %}
                                             <form method="POST" action="{{ url_for('admin_activate', user_id=u.id) }}" class="d-inline"
                                                   onsubmit="return confirm('Activate / renew 30 days for {{ u.email }}?')">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
