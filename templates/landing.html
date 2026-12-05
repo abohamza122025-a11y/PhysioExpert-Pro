@@ -25,6 +25,8 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .nav-links{display:flex;gap:22px;align-items:center;font-weight:600}
 .nav-links a:hover{color:var(--blue)}
 .btn{display:inline-block;padding:12px 26px;border-radius:999px;font-weight:700;font-family:inherit;border:0;cursor:pointer;transition:.2s}
+.logo,.nav-links a{white-space:nowrap}
+.nav-links .btn{padding:9px 20px;font-size:.95rem}
 .btn-yellow{background:var(--yellow);color:#111}
 .btn-yellow:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(255,193,7,.4)}
 .btn-outline{border:2px solid var(--blue);color:var(--blue);background:#fff}
@@ -117,6 +119,10 @@ footer .links{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin
 footer a:hover{color:var(--blue)}
 
 @media(max-width:640px){
+  nav .wrap{height:60px;gap:8px}
+  .logo{font-size:1.05rem}
+  .nav-links{gap:12px}
+  .nav-links .btn{padding:7px 14px;font-size:.85rem}
   .nav-links a.hide-m{display:none}
   .search{flex-direction:column;border-radius:24px;padding:12px}
   .search input{padding:10px 8px;text-align:center}
@@ -144,7 +150,7 @@ footer a:hover{color:var(--blue)}
     <h1>اكتب اسم الحالة…<br>واحصل على برنامج علاجي متكامل</h1>
     <p class="sub">منصة لأخصائيي وطلبة العلاج الطبيعي. ابحث بالمرض أو التشخيص وخد بروتوكول منظم خطوة بخطوة بدل ما تضيع وقتك بين المراجع.</p>
     <form class="search" action="/register" method="get">
-      <input type="text" placeholder="مثال: ACL, Stroke, Frozen Shoulder..." aria-label="ابحث عن حالة">
+      <input type="text" placeholder="مثال: ACL أو Stroke أو Frozen Shoulder" aria-label="ابحث عن حالة">
       <button class="btn btn-yellow" type="submit">ابدأ البحث</button>
     </form>
     <p class="note">تجربة مجانية 30 يومًا • إلغاء واسترداد خلال 24 ساعة من الاشتراك</p>
@@ -166,7 +172,7 @@ footer a:hover{color:var(--blue)}
 
 <section id="features" class="alt">
   <div class="wrap">
-    <h2>ليه Physio Expert Pro؟</h2>
+    <h2>ليه <bdi>Physio Expert Pro</bdi>؟</h2>
     <p class="lead">اتصمم عشان يوفر وقتك ويرتب معلوماتك.</p>
     <div class="grid g3">
       <div class="card"><div class="ic">🔎</div><h3>بحث سريع</h3><p>نتيجة في ثواني بمجرد كتابة اسم الحالة.</p></div>
@@ -227,31 +233,31 @@ footer a:hover{color:var(--blue)}
 
           <div class="ex">
             <h4>Passive Range of Motion (PROM)</h4>
-            <p>: Carefully move all affected joints through their full available range of motion, ensuring no pain or undue stress. Focus on the shoulder (to prevent subluxation and pain), elbow, wrist, hip, knee, and ankle.</p>
+            <p>Carefully move all affected joints through their full available range of motion, ensuring no pain or undue stress. Focus on the shoulder (to prevent subluxation and pain), elbow, wrist, hip, knee, and ankle.</p>
             <span class="dose">(10-15 repetitions per joint, 2-3 times per day.)</span>
           </div>
 
           <div class="ex">
             <h4>Assisted Active Range of Motion (AAROM)</h4>
-            <p>: Encourage the patient to initiate movement with the paretic limb while the therapist or unaffected limb provides assistance to complete the range. Focus on movements with early motor return, such as shoulder flexion, elbow flexion/extension, and ankle dorsiflexion.</p>
+            <p>Encourage the patient to initiate movement with the paretic limb while the therapist or unaffected limb provides assistance to complete the range. Focus on movements with early motor return, such as shoulder flexion, elbow flexion/extension, and ankle dorsiflexion.</p>
             <span class="dose">(10-15 repetitions per movement, 2-3 times per day.)</span>
           </div>
 
           <div class="ex">
             <h4>Bridging (Assisted)</h4>
-            <p>: From a supine position with knees bent and feet flat, instruct the patient to lift their hips off the bed. Provide manual assistance at the pelvis as needed. Focus on gluteal and hamstring activation, and trunk stability.</p>
+            <p>From a supine position with knees bent and feet flat, instruct the patient to lift their hips off the bed. Provide manual assistance at the pelvis as needed. Focus on gluteal and hamstring activation, and trunk stability.</p>
             <span class="dose">(10-15 repetitions, 2-3 times per day, holding for 3-5 seconds if possible.)</span>
           </div>
 
           <div class="ex">
             <h4>Bed Mobility: Rolling</h4>
-            <p>: Practice rolling from supine to side-lying towards both the affected and unaffected sides. Use visual cues, upper limb movements, and lower limb push-off as appropriate. Progress to independent rolling.</p>
+            <p>Practice rolling from supine to side-lying towards both the affected and unaffected sides. Use visual cues, upper limb movements, and lower limb push-off as appropriate. Progress to independent rolling.</p>
             <span class="dose">(5-10 repetitions per side, 2-3 times per day.)</span>
           </div>
 
           <div class="ex">
             <h4>Supported Sitting Balance</h4>
-            <p>: Progress from sitting with full trunk support to unsupported sitting, initially with feet supported. Focus on maintaining an upright posture, head control, and reacting to small perturbations. Encourage weight shifting within the base of support.</p>
+            <p>Progress from sitting with full trunk support to unsupported sitting, initially with feet supported. Focus on maintaining an upright posture, head control, and reacting to small perturbations. Encourage weight shifting within the base of support.</p>
             <span class="dose">(5-15 minutes, 2-3 times per day, gradually increasing duration and decreasing support.)</span>
           </div>
         </div>
