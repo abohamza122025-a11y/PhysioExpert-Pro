@@ -90,8 +90,9 @@ main{flex:1}
 .tab-btn{flex:1 0 auto;border:0;background:transparent;color:#58637d;font-weight:700;font-size:.9rem;padding:10px 18px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:.15s}
 .tab-btn:hover{background:var(--blue-soft)}
 .tab-btn.active{background:var(--navy);color:#fff;box-shadow:0 5px 14px rgba(20,33,79,.22)}
+.t-short{display:none}
+.tab-btn i{font-size:.95rem}
 .pane[hidden]{display:none}
-.tl-short{display:none}
 .print-title{display:none}
 
 /* ---------- summary grid ---------- */
@@ -130,19 +131,14 @@ tr.phase-row .pt em{font-style:normal;background:var(--navy);color:#fff;border-r
 tr.phase-row .pt small{margin-inline-start:auto;color:var(--muted);font-weight:700;font-size:.74rem}
 tr.phase-row .pg{display:block;color:var(--muted);font-weight:500;font-size:.8rem;margin-top:2px}
 .ex-media{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
-.ex-thumb{width:156px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:3px;cursor:zoom-in;transition:.15s}
+.ex-thumb{width:220px;max-width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:3px;cursor:zoom-in;transition:.15s}
 .ex-thumb:hover{border-color:#b9c9f5;box-shadow:0 4px 14px rgba(20,33,79,.14)}
 .ex-thumb img{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;border-radius:9px;background:#f3f6fc}
-.img-btn{border:1px solid #cfdcff;background:var(--blue-soft);color:var(--blue);border-radius:8px;width:26px;height:26px;margin-inline-start:8px;cursor:pointer;font-size:.72rem;vertical-align:middle}
-.img-btn:hover{background:var(--blue);color:#fff}
-/* summary: visible exercise thumbnails */
-.sum-ex{display:flex;align-items:center;gap:12px}
-.sum-ex strong{flex:1;min-width:0}
-.sum-thumb{position:relative;flex:0 0 auto;width:96px;height:72px;padding:2px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:zoom-in;transition:.15s}
-.sum-thumb:hover{border-color:#b9c9f5;box-shadow:0 4px 14px rgba(20,33,79,.14)}
-.sum-thumb img{display:block;width:100%;height:100%;object-fit:cover;border-radius:9px;background:#f3f6fc}
-.sum-thumb .zm{position:absolute;bottom:5px;inset-inline-start:5px;width:22px;height:22px;border-radius:7px;background:rgba(20,33,79,.72);color:#fff;display:grid;place-items:center;font-size:.62rem}
-.sum-thumb .cn{position:absolute;top:5px;inset-inline-end:5px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--navy);color:#fff;font-size:.68rem;font-weight:800;display:grid;place-items:center}
+.sum-media{margin-top:8px}
+.sum-thumb{position:relative;display:block;width:190px;max-width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:3px;cursor:zoom-in;transition:.15s}
+.sum-thumb:hover{border-color:#b9c9f5;box-shadow:0 6px 18px rgba(20,33,79,.16)}
+.sum-thumb img{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;border-radius:9px;background:#f3f6fc}
+.zoom-badge{position:absolute;bottom:8px;inset-inline-start:8px;background:rgba(20,33,79,.84);color:#fff;border-radius:999px;font-size:.7rem;padding:1px 10px;font-weight:700}
 
 /* electrode images */
 .eg{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
@@ -231,14 +227,16 @@ footer .dis{color:var(--red);font-weight:800}
 @media(max-width:900px){
   .sum-grid{grid-template-columns:1fr;grid-template-areas:"def" "mod" "ex" "pre" "ref"}
 }
-@media(max-width:640px){
-  /* bottom tab bar: all sections visible, no horizontal scrolling */
-  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-  .tabs{position:fixed;inset:auto 0 0 0;z-index:60;margin:0;border-radius:18px 18px 0 0;border:0;border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(20,33,79,.12);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:2px;overflow:visible}
-  .tab-btn{flex:1 1 0;min-width:0;flex-direction:column;gap:3px;padding:8px 2px;font-size:.72rem;line-height:1.3}
+@media(max-width:700px){
+  body.has-tabs{padding-bottom:84px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;border-radius:18px 18px 0 0;border-bottom:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 28px rgba(20,33,79,.18);display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:3px;overflow:visible}
+  .tab-btn{flex-direction:column;gap:3px;padding:8px 2px 7px;font-size:.72rem;border-radius:12px;white-space:normal;line-height:1.3}
   .tab-btn i{font-size:1.15rem}
-  .tl-full{display:none}.tl-short{display:inline}
-  .sum-thumb{width:84px;height:64px}
+  .t-full{display:none}
+  .t-short{display:inline}
+  .tab-btn.active{box-shadow:none}
+}
+@media(max-width:640px){
   .wrap{padding:0 12px}
   .hero{padding:30px 0 78px}
   .search{flex-direction:column;border-radius:14px}
@@ -284,7 +282,7 @@ footer .dis{color:var(--red);font-weight:800}
 {% endif %}
 </style>
 </head>
-<body>
+<body class="{{ 'has-tabs' if result else '' }}">
 
 {# ---- key/value table: "a: b | c: d" or lines ---- #}
 {% macro kv(s, tone='', limit=0) %}
@@ -313,7 +311,7 @@ footer .dis{color:var(--red);font-weight:800}
       <button type="button" class="eg-item" data-zoom="{{ im.url }}" data-cap="{{ im.caption }}"><img src="{{ im.url }}" alt="{{ im.caption }}" loading="lazy"><span dir="auto">{{ im.caption }}</span></button>
     {% endfor %}
     {% if legacy %}
-     {% set lsrc = legacy if (legacy.startswith('data:image') or legacy.startswith('http') or legacy.startswith('/')) else url_for('static', filename=legacy) %}
+      {% set lsrc = legacy if 'data:image' in legacy else url_for('static', filename=legacy) %}
       <button type="button" class="eg-item" data-zoom="{{ lsrc }}" data-cap="Electrode placement"><img src="{{ lsrc }}" alt="Electrode placement" loading="lazy" onerror="this.closest('.eg-item').style.display='none'"><span>Electrode placement</span></button>
     {% endif %}
   </div>
@@ -371,6 +369,7 @@ footer .dis{color:var(--red);font-weight:800}
         <div class="badges">
           <span class="badge b-blue">{{ result.category or (result.keywords or 'General').split(',')[0] }}</span>
           {% if result.evidence_level %}<span class="badge b-teal"><i class="fas fa-award"></i> {{ result.evidence_level }}</span>{% endif %}
+          {% if result.reviewed %}<span class="badge b-teal"><i class="fas fa-circle-check"></i> تمت المراجعة</span>{% endif %}
           {% if result.ai_generated %}<span class="badge b-gold"><i class="fas fa-wand-magic-sparkles"></i> مولّد بالذكاء الاصطناعي</span>{% endif %}
           {% if current_user.is_authenticated and not current_user.is_admin and days_left is number %}
             <span class="badge b-gold no-print"><i class="fas fa-clock"></i> {{ 'اشتراك' if current_user.is_paid else 'فترة تجريبية' }} &middot; {{ days_left }} يوم متبقٍ</span>
@@ -407,11 +406,11 @@ footer .dis{color:var(--red);font-weight:800}
   </section>
 
   {# ---------- tabs ---------- #}
-  <nav class="tabs no-print" role="tablist" aria-label="أقسام البروتوكول">
-    <button class="tab-btn active" role="tab" data-tab="summary" aria-selected="true"><i class="fas fa-table-list"></i><span class="tl-full">ملخص البروتوكول</span><span class="tl-short">الملخص</span></button>
-    <button class="tab-btn" role="tab" data-tab="modalities" aria-selected="false"><i class="fas fa-bolt"></i><span class="tl-full">الوسائل العلاجية</span><span class="tl-short">الوسائل</span></button>
-    <button class="tab-btn" role="tab" data-tab="exercises" aria-selected="false"><i class="fas fa-person-running"></i><span class="tl-full">التمارين التفصيلية</span><span class="tl-short">التمارين</span></button>
-    {% if result.notes %}<button class="tab-btn" role="tab" data-tab="notes" aria-selected="false"><i class="fas fa-shield-halved"></i><span class="tl-full">الاحتياطات والملاحظات</span><span class="tl-short">الاحتياطات</span></button>{% endif %}
+  <nav class="tabs no-print" role="tablist" aria-label="أقسام البروتوكول" style="--n: {{ 4 if result.notes else 3 }}">
+    <button class="tab-btn active" role="tab" data-tab="summary" aria-selected="true"><i class="fas fa-table-list"></i><span class="t-full">ملخص البروتوكول</span><span class="t-short">الملخص</span></button>
+    <button class="tab-btn" role="tab" data-tab="modalities" aria-selected="false"><i class="fas fa-bolt"></i><span class="t-full">الوسائل العلاجية</span><span class="t-short">الوسائل</span></button>
+    <button class="tab-btn" role="tab" data-tab="exercises" aria-selected="false"><i class="fas fa-person-running"></i><span class="t-full">التمارين التفصيلية</span><span class="t-short">التمارين</span></button>
+    {% if result.notes %}<button class="tab-btn" role="tab" data-tab="notes" aria-selected="false"><i class="fas fa-shield-halved"></i><span class="t-full">الاحتياطات والملاحظات</span><span class="t-short">الاحتياطات</span></button>{% endif %}
   </nav>
 
   {# ================= SUMMARY ================= #}
@@ -602,9 +601,7 @@ footer .dis{color:var(--red);font-weight:800}
   function show(id) {
     $$('.tab-btn').forEach(function (b) { var on = b.getAttribute('data-tab') === id; b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     $$('.pane').forEach(function (p) { p.hidden = (p.id !== 'pane-' + id); });
-    var pane = $('#pane-' + id), isMob = window.matchMedia('(max-width:640px)').matches;
-    var anchor = isMob ? (pane || document.body) : ($('.tabs') || document.body);
-    window.scrollTo({ top: Math.max(0, anchor.getBoundingClientRect().top + window.pageYOffset - (isMob ? 12 : 76)), behavior: 'smooth' });
+    var tp = $('#pane-' + id); if (tp) window.scrollTo({ top: Math.max(0, tp.getBoundingClientRect().top + window.pageYOffset - 84), behavior: 'smooth' });
   }
   $$('.tab-btn').forEach(function (b) { b.addEventListener('click', function () { show(b.getAttribute('data-tab')); }); });
   $$('[data-goto]').forEach(function (b) { b.addEventListener('click', function () { if ($('#pane-' + b.getAttribute('data-goto'))) show(b.getAttribute('data-goto')); }); });
@@ -709,18 +706,15 @@ footer .dis{color:var(--red);font-weight:800}
           n++;
           var r = el('tr');
           var c1 = el('td', 'n'); c1.appendChild(el('span', '', String(n)));
-          var c2 = el('td', 'name'); var s = el('strong', '', it.name); s.dir = 'auto';
+          var c2 = el('td', 'name'); var s = el('strong', '', it.name); s.dir = 'auto'; c2.appendChild(s);
           var gi = imagesFor(it.name);
-          var row2 = el('div', 'sum-ex');
           if (gi.length) {
-            var sb = el('button', 'sum-thumb'); sb.type = 'button'; sb.title = 'تكبير صورة التمرين'; sb.setAttribute('aria-label', 'تكبير صورة التمرين: ' + it.name);
-            var si = el('img'); si.loading = 'lazy'; si.src = gi[0].url; si.alt = gi[0].alt || it.name; sb.appendChild(si);
-            var zm = el('span', 'zm'); zm.innerHTML = '<i class="fas fa-magnifying-glass-plus"></i>'; sb.appendChild(zm);
-            if (gi.length > 1) sb.appendChild(el('span', 'cn', String(gi.length)));
-            sb.addEventListener('click', function () { peZoom(gi, 0); });
-            row2.appendChild(sb);
+            var sm = el('div', 'sum-media'), thumbBtn = el('button', 'sum-thumb'); thumbBtn.type = 'button'; thumbBtn.title = 'تكبير بطاقة التمرين';
+            var tim = el('img'); tim.loading = 'lazy'; tim.src = gi[0].url; tim.alt = gi[0].alt || it.name; thumbBtn.appendChild(tim);
+            thumbBtn.appendChild(el('span', 'zoom-badge', gi.length > 1 ? 'تكبير · +' + (gi.length - 1) + ' صور' : 'اضغط للتكبير'));
+            thumbBtn.addEventListener('click', function () { peZoom(gi, 0); });
+            sm.appendChild(thumbBtn); c2.appendChild(sm);
           }
-          row2.appendChild(s); c2.appendChild(row2);
           var c3 = el('td', 'dose');
           if (it.dose) { var dc = el('span', 'dose-chip', it.dose); dc.dir = 'auto'; c3.appendChild(dc); } else { c3.appendChild(el('span', 'dash', '—')); }
           r.appendChild(c1); r.appendChild(c2); r.appendChild(c3); tb.appendChild(r);
