@@ -606,6 +606,8 @@ class Protocol(db.Model):
     notes = db.Column(db.Text, nullable=True)
     # نسخة التمارين الأصلية قبل التحويل للصيغة المنظمة (للتراجع)
     exercises_backup = db.Column(db.Text, nullable=True)
+    # تمت مراجعته: بيتقدّم على المحتوى العام من المكتبة السريرية لو الاسم مطابق
+    reviewed = db.Column(db.Boolean, default=False)
 
 
 class ElectrodeImage(db.Model):
@@ -674,7 +676,7 @@ def ensure_columns():
         insp = inspect(db.engine)
         wanted = {
             'user': [('can_print', 'BOOLEAN DEFAULT FALSE'), ('subscribed_at', 'TIMESTAMP')],
-            'protocol': [('video_link', 'TEXT'), ('notes', 'TEXT'), ('exercises_backup', 'TEXT')],
+            'protocol': [('video_link', 'TEXT'), ('notes', 'TEXT'), ('exercises_backup', 'TEXT'), ('reviewed', 'BOOLEAN DEFAULT FALSE')],
         }
         for table, cols in wanted.items():
             existing = {c['name'] for c in insp.get_columns(table)}
@@ -1009,12 +1011,16 @@ def find_clinical_protocol(query):
     return _clinical_protocol_result(condition, protocols[0])
 
 
-def search_protocol(q):
-    """أفضل نتيجة: اسم مطابق، ثم كلمة مفتاحية مطابقة، ثم يبدأ بالكلمة، ثم يحتويها."""
+def search_protocol(q, reviewed_only=False, max_rank=None):
+    """أفضل نتيجة: اسم مطابق، ثم كلمة مفتاحية مطابقة، ثم يبدأ بالكلمة، ثم يحتويها.
+    reviewed_only: البروتوكولات اللي اتراجعت بس. max_rank: أقل تطابق مقبول (2 = يبدأ بالكلمة)."""
     ql = _norm_name(q)
-    rows = Protocol.query.filter(
+    query = Protocol.query.filter(
         (Protocol.disease_name.ilike(f"%{q}%")) | (Protocol.keywords.ilike(f"%{q}%"))
-    ).all()
+    )
+    if reviewed_only:
+        query = query.filter(Protocol.reviewed.is_(True))
+    rows = query.all()
     if not rows:
         return None
 
@@ -1031,6 +1037,8 @@ def search_protocol(q):
             return 3
         return 4
     rows.sort(key=lambda p: (rank(p), len(p.disease_name or '')))
+    if max_rank is not None and rank(rows[0]) > max_rank:
+        return None
     return rows[0]
 
 
@@ -1113,6 +1121,17 @@ def admin_add_electrode_image():
         app.logger.exception("Unable to save electrode image")
         flash('Unable to save the image.', 'danger')
     return redirect(url_for('admin_dashboard') + '#electrode-images')
+
+
+@app.route('/admin/toggle-reviewed/<int:protocol_id>', methods=['POST'], endpoint='admin_toggle_reviewed')
+@admin_required
+def admin_toggle_reviewed(protocol_id):
+    p = Protocol.query.get_or_404(protocol_id)
+    p.reviewed = not bool(p.reviewed)
+    db.session.commit()
+    state = 'REVIEWED (shown before the generic library)' if p.reviewed else 'not reviewed'
+    flash(f'"{p.disease_name}" is now {state}.', 'success' if p.reviewed else 'info')
+    return redirect(url_for('admin_dashboard') + '#protocols')
 
 
 @app.route('/admin/electrode-images/<int:image_id>/delete', methods=['POST'], endpoint='admin_delete_electrode_image')
@@ -1779,13 +1798,21 @@ def home():
     if raw_query:
         clean_query = " ".join(raw_query.strip().split())
 
-        # 1) المكتبة السريرية الجديدة: canonical names + aliases EN/AR.
+        # 0) البروتوكولات اللي اتراجعت بإيدك بتتقدّم على المحتوى العام (لو الاسم/الكلمة المفتاحية مطابقة).
         try:
-            result = find_clinical_protocol(clean_query)
+            result = search_protocol(clean_query, reviewed_only=True, max_rank=2)
         except Exception as exc:
-            # Keep the legacy system available, but expose the failure in logs.
-            app.logger.exception("Clinical library search failed: %s", exc)
+            app.logger.exception("Reviewed protocol search failed: %s", exc)
             result = None
+
+        # 1) المكتبة السريرية الجديدة: canonical names + aliases EN/AR.
+        if not result:
+            try:
+                result = find_clinical_protocol(clean_query)
+            except Exception as exc:
+                # Keep the legacy system available, but expose the failure in logs.
+                app.logger.exception("Clinical library search failed: %s", exc)
+                result = None
 
         # 2) Legacy protocol table remains as a fallback (الأقرب للاسم أولًا).
         if not result:
@@ -1916,6 +1943,8 @@ def edit_protocol(id):
         p.source_ref = form.get('source_ref', p.source_ref)
         p.video_link = form.get('video_link', p.video_link)
         p.notes = form.get('notes', p.notes)
+        if 'reviewed_present' in form:
+            p.reviewed = bool(form.get('reviewed'))
 
         try:
             uploaded_image = read_safe_image_upload(request.files.get("electrode_image"))
@@ -1976,14 +2005,14 @@ COND_COLS = ['disease_name', 'category', 'keywords', 'description',
              'us_type', 'us_params', 'us_role',
              'ex_frequency', 'ex_intensity', 'ex_progression', 'exercises_role',
              'evidence_level', 'source_ref',
-             'diagnosis', 'manual_therapy', 'precautions', 'other_notes', 'action']
+             'diagnosis', 'manual_therapy', 'precautions', 'other_notes', 'reviewed', 'action']
 EX_COLS = ['disease_name', 'phase', 'phase_goal', 'exercise', 'instructions', 'dosage']
 COND_WIDTHS = {'disease_name': 30, 'category': 16, 'keywords': 28, 'description': 55,
                'estim_type': 20, 'estim_params': 38, 'estim_role': 28,
                'us_type': 26, 'us_params': 50, 'us_role': 40,
                'ex_frequency': 14, 'ex_intensity': 16, 'ex_progression': 30, 'exercises_role': 30,
                'evidence_level': 14, 'source_ref': 28,
-               'diagnosis': 45, 'manual_therapy': 45, 'precautions': 45, 'other_notes': 35, 'action': 12}
+               'diagnosis': 45, 'manual_therapy': 45, 'precautions': 45, 'other_notes': 35, 'reviewed': 11, 'action': 12}
 EX_WIDTHS = {'disease_name': 30, 'phase': 26, 'phase_goal': 30, 'exercise': 28,
              'instructions': 60, 'dosage': 22}
 NOTE_HEADS = [('Diagnosis', 'diagnosis'), ('Manual Therapy', 'manual_therapy'),
@@ -2156,6 +2185,7 @@ def build_template_workbook(protocols):
         ("5) لو الحالة ليها صفوف في Exercises، قائمة تمارينها القديمة بتتبدل بالكامل بالصفوف دي.", False),
         ("6) اسم حالة جديد = حالة جديدة بتتضاف. تغيير اسم حالة موجودة = حالة جديدة، والقديمة تفضل زي ما هي.", False),
         ("7) معاملات الـ Ultrasound اتركها فاضية أو كما هي، لأن القواعد الجاهزة في الموقع بتظبطها (/admin/fix-ultrasound).", False),
+        ("7-ب) عمود reviewed: اكتب yes للحالة اللي راجعتها (بتظهر للمريض قبل المحتوى العام من المكتبة السريرية)، أو no لإلغائها.", False),
         ("7-أ) عمود action: اكتب delete لحذف الحالة نهائيًا من الموقع. اكتب - (شرطة) في أي خلية لمسح قيمتها.", False),
         ("8) بعد التعديل: لوحة الأدمن > Import Data > ارفع الملف.", False),
         ("", False),
@@ -2210,6 +2240,7 @@ def build_template_workbook(protocols):
             'us_role': p.us_role, 'ex_frequency': p.ex_frequency, 'ex_intensity': p.ex_intensity,
             'ex_progression': p.ex_progression, 'exercises_role': p.exercises_role,
             'evidence_level': p.evidence_level, 'source_ref': p.source_ref, **notes,
+            'reviewed': 'yes' if p.reviewed else '',
         }
         for j, name in enumerate(COND_COLS, start=1):
             c = ws.cell(row=r_c, column=j, value=values.get(name) or None)
@@ -2301,6 +2332,10 @@ def _import_template_workbook(xls):
                 setattr(p, col, '')
             elif d[col]:
                 setattr(p, col, d[col])
+
+        rv = d.get('reviewed', '').strip().lower()
+        if rv:
+            p.reviewed = rv in ('yes', 'y', 'true', '1', 'x')
 
         raw_notes = [d[k] for k in ('diagnosis', 'manual_therapy', 'precautions', 'other_notes')]
         if any(raw_notes):
