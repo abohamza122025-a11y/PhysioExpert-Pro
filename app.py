@@ -5,7 +5,7 @@ import base64
 import pandas as pd
 from functools import wraps
 from datetime import datetime, timedelta
-from flask import Flask, render_template, request, redirect, url_for, flash, send_file, abort, session
+from flask import Flask, render_template, request, redirect, url_for, flash, send_file, abort, session, jsonify
 from sqlalchemy import text, inspect, func
 from html import escape as html_escape
 from html.parser import HTMLParser
@@ -20,6 +20,10 @@ import json
 import secrets
 import hmac
 import nh3
+import billing
+import paymob
+from billing import (PRICE_REGULAR_EGP, PRICE_STUDENT_EGP, EXTRA_PRINT_EGP,
+                     INCLUDED_PRINTS, subscription_price, print_decision)
 
 # ==========================================
 # إعدادات التطبيق
@@ -30,6 +34,8 @@ app = Flask(__name__)
 # سياسة الاشتراك (غيّر الأرقام من هنا فقط)
 # ==========================================
 TRIAL_DAYS = 30          # التجربة المجانية
+INSTAPAY_URL = os.environ.get('INSTAPAY_URL', 'https://ipn.eg/S/physioexpert8/instapay/7YV2qY')
+INSTAPAY_HANDLE = os.environ.get('INSTAPAY_HANDLE', 'physioexpert8@instapay')
 SUB_DAYS = 30            # مدة الاشتراك الشهري
 PRINT_WAIT_HOURS = 24    # الطباعة تتفتح بعد أول 24 ساعة من الاشتراك المدفوع
 
@@ -99,7 +105,7 @@ login_manager.login_view = 'login'
 # CSRF protection for every state-changing POST form.
 @app.before_request
 def enforce_csrf():
-    if request.method == "POST":
+    if request.method == "POST" and request.path != "/webhooks/paymob":
         supplied = request.form.get("csrf_token", "")
         expected = session.get("_csrf_token", "")
         if not supplied or not expected or not hmac.compare_digest(supplied, expected):
@@ -514,6 +520,11 @@ class User(UserMixin, db.Model):
     subscribed_at = db.Column(db.DateTime, nullable=True)
     # عمود can_print القديم بقى "استثناء يدوي من الأدمن" للمشتركين فقط
     can_print_override = db.Column('can_print', db.Boolean, default=False)
+    # خصم الطلبة (الأدمن يفعّله بعد استلام إثبات الطالب على الإيميل)
+    is_student = db.Column(db.Boolean, default=False)
+    # بداية دورة الطباعة الحالية (بتتجدد مع كل دفع اشتراك) ورصيد الطباعات الإضافية المدفوعة
+    prints_cycle_start = db.Column(db.DateTime, nullable=True)
+    extra_prints = db.Column(db.Integer, default=0)
 
     @property
     def trial_end(self):
@@ -610,6 +621,27 @@ class Protocol(db.Model):
     reviewed = db.Column(db.Boolean, default=False)
 
 
+class PrintLog(db.Model):
+    """سجل الطباعة: بيتحسب عدد البروتوكولات المختلفة اللي اتطبعت في دورة الاشتراك."""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    protocol_key = db.Column(db.String(200), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+
+class Payment(db.Model):
+    """كل عملية دفع (اشتراك أو طباعة إضافية) وحالتها. التفعيل بيتم من الـ webhook بس."""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    kind = db.Column(db.String(20), nullable=False)          # subscription | extra_print
+    amount_egp = db.Column(db.Integer, nullable=False)
+    status = db.Column(db.String(12), nullable=False, default='pending')   # pending | paid | failed
+    provider = db.Column(db.String(20), default='paymob')
+    provider_txn_id = db.Column(db.String(64), unique=True, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    paid_at = db.Column(db.DateTime, nullable=True)
+
+
 class ElectrodeImage(db.Model):
     """صور أماكن وضع الإلكترود. الصورة بتتخزن كبايتات وبتتعرض من /electrode-image/<id>."""
     id = db.Column(db.Integer, primary_key=True)
@@ -675,7 +707,9 @@ def ensure_columns():
     try:
         insp = inspect(db.engine)
         wanted = {
-            'user': [('can_print', 'BOOLEAN DEFAULT FALSE'), ('subscribed_at', 'TIMESTAMP')],
+            'user': [('can_print', 'BOOLEAN DEFAULT FALSE'), ('subscribed_at', 'TIMESTAMP'),
+                     ('is_student', 'BOOLEAN DEFAULT FALSE'), ('prints_cycle_start', 'TIMESTAMP'),
+                     ('extra_prints', 'INTEGER DEFAULT 0')],
             'protocol': [('video_link', 'TEXT'), ('notes', 'TEXT'), ('exercises_backup', 'TEXT'), ('reviewed', 'BOOLEAN DEFAULT FALSE')],
         }
         for table, cols in wanted.items():
@@ -790,6 +824,9 @@ def admin_activate(user_id):
     else:
         u.subscribed_at = now
         u.subscription_end = now + timedelta(days=SUB_DAYS)
+    u.prints_cycle_start = now
+    db.session.add(Payment(user_id=u.id, kind='subscription', amount_egp=subscription_price(bool(u.is_student)),
+                           status='paid', provider='instapay', paid_at=now))
     db.session.commit()
     flash(f'Subscription active for {u.email} until {u.subscription_end:%Y-%m-%d}', 'success')
     return redirect(url_for('admin_dashboard'))
@@ -901,12 +938,22 @@ def _clinical_protocol_result(condition, protocol):
                               ("<i>" + dosage + "</i>" if dosage else "") + "</li>")
         phase_html.append("</ul>")
 
+    def _clean_caution(x):
+        # يشيل بادئة الحالة الخام زي "not_indicated:" من نص الاحتياطات
+        return re.sub(r"^\s*(not[_ ]indicated|indicated|optional|contraindicated|recommended)\s*:\s*",
+                      "", str(x), flags=re.I).strip()
+
+    us_cautions = [c for c in (_clean_caution(x) for x in (ultrasound.get("cautions") or [])) if c]
+    us_status = str(ultrasound.get("status") or "").strip().lower().replace(" ", "_")
+
+    electro_list = [i for i in (electro if isinstance(electro, list) else []) if isinstance(i, dict)]
     electro_types, electro_params, electro_goals = [], [], []
-    for item in electro if isinstance(electro, list) else []:
-        if not isinstance(item, dict):
-            continue
+    for item in electro_list:
         if item.get("type"):
             electro_types.append(str(item["type"]))
+        # لو فيه أكتر من وسيلة، نكتب اسم كل وسيلة كعنوان فوق معاملاتها عشان الصفوف متتلخبطش
+        if len(electro_list) > 1 and item.get("type") and (item.get("parameters") or item.get("placement_guide")):
+            electro_params.append(str(item["type"]))
         if item.get("parameters"):
             electro_params.append(str(item["parameters"]))
         if item.get("placement_guide"):
@@ -923,7 +970,8 @@ def _clinical_protocol_result(condition, protocol):
             ultrasound_lines.append(" | ".join(f"{k}: {v}" for k, v in regimen.items() if v not in (None, "")))
         else:
             ultrasound_lines.append(str(regimen))
-    ultrasound_lines.extend(str(x) for x in (ultrasound.get("cautions") or []))
+    if us_status != "not_indicated":
+        ultrasound_lines.extend(us_cautions)
 
     canonical = condition.canonical_name or {}
     display_name = (canonical.get("ar") or canonical.get("en") or protocol.source_condition_name
@@ -934,7 +982,7 @@ def _clinical_protocol_result(condition, protocol):
         "Diagnosis: " + str(notes.get("assessment_diagnosis", "")) if notes.get("assessment_diagnosis") else "",
         "Manual Therapy: " + str(notes.get("manual_therapy", "")) if notes.get("manual_therapy") else "",
         "Precautions: " + str(notes.get("precautions", "")) if notes.get("precautions") else "",
-        "Ultrasound cautions: " + "; ".join(str(x) for x in (ultrasound.get("cautions") or [])) if ultrasound.get("cautions") else "",
+        "Ultrasound cautions: " + "; ".join(us_cautions) if us_cautions else "",
     ] if part)
 
     match_names = []
@@ -1833,9 +1881,185 @@ def home():
                            electrode_images=electrode_images, exercise_images=exercise_images, ai_notice=ai_notice)
 
 
+# ==========================================
+# الاشتراك والدفع والطباعة
+# ==========================================
+def _protocol_key(title):
+    return re.sub(r'\s+', ' ', (title or '').strip().lower())[:200]
+
+
+def _cycle_start(u):
+    return u.prints_cycle_start or u.subscribed_at or (datetime.utcnow() - timedelta(days=SUB_DAYS))
+
+
+def get_print_quota(u):
+    """حالة الطباعة للمستخدم (للعرض في الواجهة وللقرار في السيرفر)."""
+    if not getattr(u, 'is_authenticated', False):
+        return None
+    if u.is_admin:
+        return {'unlimited': True, 'subscriber': True, 'included': INCLUDED_PRINTS, 'used': 0,
+                'remaining': INCLUDED_PRINTS, 'extra': 0, 'extra_price': EXTRA_PRINT_EGP}
+    used = (db.session.query(func.count(func.distinct(PrintLog.protocol_key)))
+            .filter(PrintLog.user_id == u.id, PrintLog.created_at >= _cycle_start(u)).scalar() or 0)
+    return {'unlimited': False, 'subscriber': bool(u.is_paid), 'included': INCLUDED_PRINTS,
+            'used': used, 'remaining': billing.remaining_included(used),
+            'extra': u.extra_prints or 0, 'extra_price': EXTRA_PRINT_EGP}
+
+
+@app.context_processor
+def inject_print_quota():
+    return dict(print_quota=lambda: get_print_quota(current_user),
+                price_regular=PRICE_REGULAR_EGP, price_student=PRICE_STUDENT_EGP,
+                extra_print_price=EXTRA_PRINT_EGP, included_prints=INCLUDED_PRINTS,
+                instapay_url=INSTAPAY_URL, instapay_handle=INSTAPAY_HANDLE)
+
+
+@app.route('/print/authorize', methods=['POST'], endpoint='print_authorize')
+@login_required
+def print_authorize():
+    """بيتندهي قبل window.print(): بيخصم من الحصة ويسمح بالطباعة أو يرفض."""
+    if current_user.is_admin:
+        return jsonify(ok=True)
+    key = _protocol_key(request.form.get('title'))
+    if not key:
+        return jsonify(ok=False, reason='bad_request'), 400
+    if not current_user.can_print:
+        return jsonify(ok=False, reason='not_subscriber'), 403
+    start = _cycle_start(current_user)
+    already = db.session.query(PrintLog.id).filter(
+        PrintLog.user_id == current_user.id, PrintLog.protocol_key == key,
+        PrintLog.created_at >= start).first() is not None
+    quota = get_print_quota(current_user)
+    decision = print_decision(subscriber=True, already_printed=already, used=quota['used'],
+                              extra_credits=quota['extra'])
+    if decision == 'quota_exhausted':
+        return jsonify(ok=False, reason='quota_exhausted', price=EXTRA_PRINT_EGP), 402
+    if decision in ('included', 'extra'):
+        db.session.add(PrintLog(user_id=current_user.id, protocol_key=key))
+        if decision == 'extra':
+            current_user.extra_prints = max((current_user.extra_prints or 0) - 1, 0)
+        db.session.commit()
+    q = get_print_quota(current_user)
+    return jsonify(ok=True, remaining=q['remaining'], extra=q['extra'], decision=decision)
+
+
+def _site_url(path):
+    base = (os.environ.get('SITE_URL') or request.url_root).rstrip('/')
+    return base + path
+
+
+@app.route('/checkout/<kind>', methods=['POST'], endpoint='checkout')
+@login_required
+def checkout(kind):
+    if kind not in ('subscription', 'extra-print'):
+        abort(404)
+    if kind == 'extra-print' and not current_user.is_paid:
+        flash('الطباعة الإضافية متاحة للمشتركين فقط.', 'warning')
+        return redirect(url_for('subscription_expired'))
+    if not paymob.configured():
+        flash('الدفع الإلكتروني لم يُفعَّل بعد. تواصل معنا على ' + 'physioexpert8@gmail.com' + ' لتفعيل اشتراكك.', 'warning')
+        return redirect(url_for('subscription_expired'))
+    amount = subscription_price(bool(current_user.is_student)) if kind == 'subscription' else EXTRA_PRINT_EGP
+    pay = Payment(user_id=current_user.id, kind=kind.replace('-', '_'), amount_egp=amount)
+    db.session.add(pay)
+    db.session.commit()
+    try:
+        url = paymob.create_checkout(
+            amount_egp=amount, reference=f'pep-{pay.id}', email=current_user.email,
+            first_name=current_user.email.split('@')[0][:30],
+            item_name='Physio Expert Pro - Monthly subscription' if kind == 'subscription' else 'Physio Expert Pro - Extra protocol print',
+            notification_url=_site_url('/webhooks/paymob'),
+            redirection_url=_site_url('/payment/return'))
+    except Exception as exc:
+        app.logger.exception('Paymob checkout failed: %s', exc)
+        pay.status = 'failed'
+        db.session.commit()
+        flash('تعذّر بدء عملية الدفع. حاول مرة تانية أو راسلنا.', 'danger')
+        return redirect(url_for('subscription_expired'))
+    return redirect(url)
+
+
+def _apply_payment(pay):
+    u = db.session.get(User, pay.user_id)
+    now = datetime.utcnow()
+    if pay.kind == 'subscription':
+        if u.is_paid:
+            u.subscription_end = u.subscription_end + timedelta(days=SUB_DAYS)
+        else:
+            u.subscribed_at = now
+            u.subscription_end = now + timedelta(days=SUB_DAYS)
+        u.prints_cycle_start = now          # خمس طباعات جديدة مع كل تجديد
+    elif pay.kind == 'extra_print':
+        u.extra_prints = (u.extra_prints or 0) + 1
+
+
+@app.route('/webhooks/paymob', methods=['POST'], endpoint='paymob_webhook')
+def paymob_webhook():
+    payload = request.get_json(silent=True) or {}
+    obj = payload.get('obj') or {}
+    secret = os.environ.get('PAYMOB_HMAC_SECRET', '')
+    if not paymob.verify_hmac(obj, request.args.get('hmac', ''), secret):
+        abort(403)
+    ref = str((obj.get('order') or {}).get('merchant_order_id') or '')
+    if not ref.startswith('pep-'):
+        ref = str((((obj.get('payment_key_claims') or {}).get('extra') or {}).get('payment_ref')) or '')
+    if not ref.startswith('pep-') or not ref[4:].isdigit():
+        return jsonify(ok=True, ignored=True)
+    pay = db.session.get(Payment, int(ref[4:]))
+    if not pay:
+        return jsonify(ok=True, ignored=True)
+    txn_id = str(obj.get('id') or '')
+    if pay.status == 'paid':
+        return jsonify(ok=True, duplicate=True)
+    ok = (obj.get('success') is True and obj.get('pending') is False
+          and not obj.get('is_refunded') and not obj.get('is_voided')
+          and obj.get('currency') == 'EGP' and int(obj.get('amount_cents') or 0) == pay.amount_egp * 100)
+    if ok:
+        pay.status = 'paid'
+        pay.provider_txn_id = txn_id or None
+        pay.paid_at = datetime.utcnow()
+        _apply_payment(pay)
+    elif obj.get('success') is False and obj.get('pending') is False:
+        pay.status = 'failed'
+    db.session.commit()
+    return jsonify(ok=True)
+
+
+@app.route('/payment/return', endpoint='payment_return')
+def payment_return():
+    if current_user.is_authenticated and current_user.is_paid:
+        flash('تم تفعيل اشتراكك. شكرًا لثقتك!', 'success')
+    else:
+        flash('استلمنا عملية الدفع، والتفعيل بيتم تلقائيًا خلال دقائق. لو اتأخر راسلنا على physioexpert8@gmail.com', 'info')
+    return redirect(url_for('home') if current_user.is_authenticated else url_for('login'))
+
+
+@app.route('/admin/add-extra-print/<int:user_id>', methods=['POST'], endpoint='admin_add_extra_print')
+@admin_required
+def admin_add_extra_print(user_id):
+    """بعد ما المشترك يدفع 50 جنيه (إنستا باي) ويراسلنا: نضيف له طباعة إضافية واحدة."""
+    u = User.query.get_or_404(user_id)
+    u.extra_prints = (u.extra_prints or 0) + 1
+    db.session.add(Payment(user_id=u.id, kind='extra_print', amount_egp=EXTRA_PRINT_EGP,
+                           status='paid', provider='instapay', paid_at=datetime.utcnow()))
+    db.session.commit()
+    flash(f'+1 extra print for {u.email} (balance: {u.extra_prints})', 'success')
+    return redirect(url_for('admin_dashboard'))
+
+
+@app.route('/admin/toggle-student/<int:user_id>', methods=['POST'], endpoint='admin_toggle_student')
+@admin_required
+def admin_toggle_student(user_id):
+    u = User.query.get_or_404(user_id)
+    u.is_student = not bool(u.is_student)
+    db.session.commit()
+    flash(f'{u.email}: student discount {"ON (100 EGP)" if u.is_student else "OFF (150 EGP)"}', 'success' if u.is_student else 'info')
+    return redirect(url_for('admin_dashboard'))
+
+
 @app.route('/subscription')
 def subscription_expired():
-    return render_template('subscribe.html') 
+    return render_template('subscribe.html', payments_enabled=paymob.configured())
 
 @app.route('/admin')
 @admin_required
