@@ -284,7 +284,7 @@
                 </div>
 
                 <div class="col-12">
-                    <div class="card shadow-sm table-card">
+                    <div class="card shadow-sm table-card" id="protocols">
                         <div class="card-header bg-dark text-white p-3">
                             <h5 class="mb-0">Existing Clinical Protocols</h5>
                         </div>
@@ -295,6 +295,7 @@
                                         <tr>
                                             <th class="ps-4">Disease Name</th>
                                             <th>Category</th>
+                                            <th class="text-center">Reviewed</th>
                                             <th class="text-center">Actions</th>
                                         </tr>
                                     </thead>
@@ -303,6 +304,14 @@
                                         <tr>
                                             <td class="ps-4 fw-bold text-primary">{{ p.disease_name }}</td>
                                             <td>{{ p.category }}</td>
+                                            <td class="text-center">
+                                                <form method="POST" action="{{ url_for('admin_toggle_reviewed', protocol_id=p.id) }}" class="d-inline">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                                    <button type="submit" class="btn btn-sm {{ 'btn-success' if p.reviewed else 'btn-outline-secondary' }}" title="Reviewed protocols are shown before the generic library">
+                                                        <i class="fas {{ 'fa-circle-check' if p.reviewed else 'fa-circle' }}"></i> {{ 'Reviewed' if p.reviewed else 'No' }}
+                                                    </button>
+                                                </form>
+                                            </td>
                                             <td class="text-center">
                                                 <a href="/admin/edit/{{ p.id }}" class="btn btn-sm btn-warning"><i class="fas fa-edit"></i> Edit</a>
                                                 <form method="POST" action="{{ url_for('delete_protocol', id=p.id) }}" class="d-inline" onsubmit="return confirm('Delete?')">
