@@ -341,6 +341,86 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
   .exname{font-size:1.12rem}
   .mod{margin:10px}
 }
+
+/* ===================== 3-column protocol layout ===================== */
+.pv3{display:block}
+.col-title{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:12px 16px;border-radius:14px;font-size:1.02rem;font-weight:800;color:#fff;background:linear-gradient(135deg,#2559c7,#4d83f0);box-shadow:0 8px 18px rgba(37,89,199,.18)}
+.col-title.t-navy{background:linear-gradient(135deg,#14214f,#2559c7)}
+.col-title.t-red{background:linear-gradient(135deg,#a1271b,#d8554a);box-shadow:0 8px 18px rgba(161,39,27,.18)}
+.col .card{margin-bottom:14px}
+@media(min-width:1000px){
+  .tabs{display:none!important}
+  .pv3{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,2.7fr) minmax(230px,.9fr);gap:16px;align-items:start}
+  .pv3>.pane[hidden]{display:block}
+  body.has-tabs{padding-bottom:0}
+  .col-det{container-type:inline-size;container-name:det}
+}
+@media(max-width:999px){.col-title{display:none}}
+/* electrotherapy / ultrasound / exercises headers */
+.mdl{padding:0;overflow:hidden}
+.mdl-head,.sec-band{display:flex;align-items:center;gap:10px;direction:ltr;padding:12px 16px;background:linear-gradient(180deg,#eef3ff,#fff);border-bottom:1.5px solid #dbe6fb}
+.sec-band{border:1.5px solid var(--bd);border-radius:16px;margin:6px 0 14px;background:linear-gradient(135deg,#dfe9ff,#f4f8ff)}
+.mdl-head h3,.sec-band h3{margin:0;font-family:'Poppins','Cairo',sans-serif;font-size:1.1rem;font-weight:700;color:var(--navy);letter-spacing:.2px}
+.sec-band .meta{margin-inline-start:auto;font-size:.8rem;color:#5c6c92}
+.mdl-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--tint);color:var(--blue);font-size:.95rem}
+.mdl-us .mdl-ic{background:#e6f6f3;color:#0b7c6e}.mdl-us.warn .mdl-ic{background:#fff3da;color:var(--amber)}
+.mdl .mod-h{direction:ltr;text-align:left}
+.mdl .mod-h small{font-family:'Poppins',sans-serif;letter-spacing:.04em;text-transform:uppercase;font-size:.68rem}
+.mdl .mod-h b{unicode-bidi:plaintext;text-align:left}
+.mdl-us .mod-h{border-color:#bfe7de;border-inline-start-color:#0f9b8a;background:linear-gradient(90deg,#e6f6f3,#fff)}
+.mdl-us .mod-h b{color:#0b7c6e}
+.mdl-us.warn .mod-h{border-color:#f0d9a8;border-inline-start-color:#c9852a;background:linear-gradient(90deg,#fff3da,#fff)}
+.mdl-us.warn .mod-h b{color:var(--amber)}
+.mdl .goal{direction:ltr;text-align:left}
+/* parameters: key left, explanation right */
+.kvx{border:1.5px solid var(--bd);border-radius:12px;overflow:hidden}
+.kvx:empty{display:none}
+.kvx .kv-row{direction:ltr;display:grid;grid-template-columns:minmax(110px,34%) minmax(0,1fr);border-top:1px solid #e4ecfb}
+.kvx .kv-row:first-child{border-top:0}
+.kvx .k{text-align:left;background:var(--tint);color:var(--navy);font-weight:800;padding:9px 12px;border:0}
+.kvx.teal .k{background:#e6f6f3;color:#0b7c6e}.kvx.warn .k{background:#fff3da;color:var(--amber)}
+.kvx .v{text-align:start;unicode-bidi:plaintext;padding:9px 14px;font-weight:600;color:#2a3553;border:0;background:#fff}
+.kvx .note{grid-column:1/-1;padding:9px 14px;color:#2a3553}
+/* electrode placement: text left, image right */
+.place{direction:ltr;display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,190px);gap:14px;margin-top:14px;padding:12px;border:1.5px solid var(--bd);border-radius:14px;background:linear-gradient(180deg,#f6f9ff,#fff)}
+.place-txt h4{margin:0 0 6px;font-family:'Poppins','Cairo',sans-serif;font-size:.9rem;font-weight:700;color:var(--navy)}
+.place-txt h4 i{color:var(--blue);margin-inline-end:6px}
+.place-txt p{margin:0;font-size:.92rem;line-height:1.8;color:#33405f;text-align:left;unicode-bidi:plaintext}
+.slot-ph{min-height:130px;border:2px dashed #b7c9f2;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#7a8db5;font:600 .74rem 'Poppins',sans-serif;background:#fff;text-align:center;padding:10px}
+.slot-ph i{font-size:1.4rem;color:#a9bde8}
+.place-img .eg{display:block;margin:0}
+.place-img .eg-item{width:100%}
+/* exercise cards: name | details | image */
+.excard{grid-template-columns:170px minmax(0,1fr) 170px;align-items:stretch}
+.excard.noimg{grid-template-columns:170px minmax(0,1fr)}
+.exname-col{direction:ltr;text-align:left;padding:16px 16px;background:linear-gradient(180deg,#f2f6ff,#fff);border-inline-end:1.5px solid var(--bd);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.exname-col .exname{font-size:1.1rem}
+.exname-col .exdose{margin:0;border-radius:12px;align-items:flex-start;text-align:left}
+.exbody{padding:14px 16px}
+.exbody.empty{display:none}
+.excard .exside{border-inline-start:1.5px solid var(--bd);border-inline-end:0}
+@container det (max-width:620px){
+  .excard,.excard.noimg{grid-template-columns:minmax(0,1fr)}
+  .exname-col{border-inline-end:0;border-bottom:1.5px solid var(--bd)}
+  .excard .exside{order:2;border-inline-start:0;border-bottom:1.5px solid var(--bd);flex-direction:row;flex-wrap:wrap}
+  .excard .exbody{order:3}
+  .place{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:999px){
+  .excard,.excard.noimg{grid-template-columns:minmax(0,1fr)}
+  .exname-col{border-inline-end:0;border-bottom:1.5px solid var(--bd)}
+  .excard .exside{order:2;border-inline-start:0;border-bottom:1.5px solid var(--bd)}
+  .excard .exbody{order:3}
+  .place{grid-template-columns:minmax(0,1fr)}
+}
+/* phase map (summary column) */
+.pmap{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pm-item{width:100%;display:flex;align-items:center;gap:10px;background:#f6f9ff;border:1.5px solid var(--bd);border-radius:12px;padding:9px 12px;cursor:pointer;font:inherit;text-align:start;transition:.15s}
+.pm-item:hover{border-color:#a9c0f2;background:#eef3ff}
+.pm-n{flex:0 0 28px;height:28px;border-radius:9px;background:var(--blue);color:#fff;font-weight:800;font-size:.82rem;display:grid;place-items:center}
+.pm-t{flex:1;min-width:0;font-weight:700;color:var(--navy);font-size:.9rem;line-height:1.5}
+.pm-c{flex:0 0 auto;font-size:.75rem;color:#5c6c92;background:#fff;border:1px solid var(--bd);border-radius:999px;padding:1px 10px}
+@media print{ .pv3{display:block} .col-title{display:none} }
 </style>
 <style>
 @media print{ body:not(.print-ok){display:none!important} }
@@ -367,6 +447,22 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
   </div>
   {% endif %}
 {% endmacro %}
+
+{# ---- key/value rows: key left, explanation right ---- #}
+{% macro kvx(s, tone='', skip='') %}
+  {%- set items = s|param_items -%}
+  {%- if items -%}
+  <div class="kv kvx {{ tone }}">
+    {%- for k, v in items -%}
+      {%- if not (skip and k and skip in (k|lower)) -%}
+        {%- if k -%}<div class="kv-row"><span class="k" dir="auto">{{ k|replace('_',' ') }}</span><span class="v" dir="auto">{{ v }}</span></div>
+        {%- else -%}<div class="kv-row"><span class="note" dir="auto">{{ v }}</span></div>{%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+  </div>
+  {%- endif -%}
+{% endmacro %}
+{% macro place_of(s) %}{% for k, v in (s|param_items) %}{% if k and 'placement' in (k|lower) %}{{ v }}{% endif %}{% endfor %}{% endmacro %}
 
 {# ---- electrode images (admin uploads + legacy single image) ---- #}
 {% macro eg(images, legacy, large=False) %}
@@ -464,30 +560,27 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
   </section>
 
   {# ---------- KPIs ---------- #}
+  {% if result.ex_frequency or result.ex_intensity %}
   <section class="kpis">
-    {% if show_estim %}<div class="kpi"><div class="ic ic-blue"><i class="fas fa-bolt"></i></div><div><small>العلاج الكهربائي</small><b dir="auto">{{ result.estim_type }}</b></div></div>{% endif %}
-    {% if show_us %}<div class="kpi"><div class="ic {{ 'ic-amber' if us_warn else 'ic-teal' }}"><i class="fas fa-wave-square"></i></div><div><small>الموجات فوق الصوتية</small><b dir="auto">{{ us_label }}</b></div></div>{% endif %}
+
+
     {% if result.ex_frequency %}<div class="kpi"><div class="ic ic-gold"><i class="fas fa-calendar-check"></i></div><div><small>تكرار التمارين</small><b dir="auto">{{ result.ex_frequency }}</b></div></div>{% endif %}
     {% if result.ex_intensity %}<div class="kpi"><div class="ic ic-red"><i class="fas fa-gauge-high"></i></div><div><small>الشدة</small><b dir="auto">{{ result.ex_intensity }}</b></div></div>{% endif %}
   </section>
+  {% endif %}
 
-  {# ---------- tabs ---------- #}
-  <nav class="tabs no-print" role="tablist" aria-label="أقسام البروتوكول" style="--n: {{ 4 if result.notes else 3 }}">
+  {# ---------- tabs (mobile only) ---------- #}
+  <nav class="tabs no-print" role="tablist" aria-label="أقسام البروتوكول" style="--n: 3">
     <button class="tab-btn active" role="tab" data-tab="summary" aria-selected="true"><i class="fas fa-table-list"></i><span class="t-full">ملخص البروتوكول</span><span class="t-short">الملخص</span></button>
-    <button class="tab-btn" role="tab" data-tab="modalities" aria-selected="false"><i class="fas fa-bolt"></i><span class="t-full">الوسائل العلاجية</span><span class="t-short">الوسائل</span></button>
-    <button class="tab-btn" role="tab" data-tab="exercises" aria-selected="false"><i class="fas fa-person-running"></i><span class="t-full">التمارين التفصيلية</span><span class="t-short">التمارين</span></button>
-    {% if result.notes %}<button class="tab-btn" role="tab" data-tab="notes" aria-selected="false"><i class="fas fa-shield-halved"></i><span class="t-full">الاحتياطات والملاحظات</span><span class="t-short">الاحتياطات</span></button>{% endif %}
+    <button class="tab-btn" role="tab" data-tab="detail" aria-selected="false"><i class="fas fa-list-check"></i><span class="t-full">البروتوكول المفصل</span><span class="t-short">المفصل</span></button>
+    <button class="tab-btn" role="tab" data-tab="notes" aria-selected="false"><i class="fas fa-shield-halved"></i><span class="t-full">الاحتياطات والتحذيرات</span><span class="t-short">الاحتياطات</span></button>
   </nav>
 
-  {# ================= SUMMARY ================= #}
-  <section class="pane" id="pane-summary">
-    <div class="sum-grid">
+  <div class="pv3">
 
-      <div class="card a-ex">
-        <div class="card-h"><i class="fas fa-person-running"></i> برنامج التمارين <span class="grow"></span><button type="button" class="link no-print" data-goto="exercises">عرض التفاصيل ←</button></div>
-        <div class="tbl-wrap" id="sumEx"></div>
-      </div>
-
+    {# ================= RIGHT: SUMMARY ================= #}
+    <section class="pane col col-sum" id="pane-summary">
+      <h2 class="col-title t-blue"><i class="fas fa-table-list"></i> ملخص البروتوكول</h2>
       <div class="card a-def">
         <div class="card-h"><i class="fas fa-notes-medical"></i> التعريف والصورة الإكلينيكية</div>
         <div class="card-b">
@@ -495,32 +588,11 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
           <button type="button" class="more no-print" id="peMore" hidden>عرض المزيد</button>
         </div>
       </div>
-
-      <div class="card a-mod">
-        <div class="card-h"><i class="fas fa-bolt"></i> الوسائل العلاجية <span class="grow"></span><button type="button" class="link no-print" data-goto="modalities">التفاصيل ←</button></div>
-        {% if show_estim %}
-        <div class="mod mod-es">
-          <div class="mod-band"><i class="fas fa-bolt"></i> العلاج الكهربائي <span>Electrotherapy</span></div>
-          <div class="mod-h"><div class="ic ic-blue"><i class="fas fa-bolt"></i></div><div><small>نوع التيار</small><b dir="auto">{{ result.estim_type }}</b></div></div>
-          {{ kv(result.estim_params, '', 4) }}
-          {{ eg(electrode_images, result.electrode_image) }}
-        </div>
-        {% endif %}
-        {% if show_us %}
-        <div class="mod mod-us {{ 'warn' if us_warn else '' }}">
-          <div class="mod-band"><i class="fas fa-wave-square"></i> الموجات فوق الصوتية <span>Ultrasound</span></div>
-          <div class="mod-h"><div class="ic {{ 'ic-amber' if us_warn else 'ic-teal' }}"><i class="fas fa-wave-square"></i></div><div><small>{{ 'تنبيه' if us_warn else 'نوع الموجات' }}</small><b dir="auto">{{ us_label }}</b></div></div>
-          {{ kv(result.us_params, 'warn' if us_warn else 'teal', 4) }}
-        </div>
-        {% endif %}
-        {% if not show_estim and not show_us %}<div class="card-b" style="color:var(--muted)">لا توجد توصية بالكهرباء أو الموجات فوق الصوتية لهذه الحالة. ركّز على برنامج التمارين.</div>{% endif %}
+      <div id="sumNotes"></div>
+      <div class="card" id="phaseMapCard" hidden>
+        <div class="card-h"><i class="fas fa-route"></i> مراحل البرنامج</div>
+        <div class="card-b"><ol class="pmap" id="phaseMap"></ol></div>
       </div>
-
-      <div class="card a-pre" id="sumPre" hidden>
-        <div class="card-h"><i class="fas fa-shield-halved" style="color:var(--red)"></i> أهم الاحتياطات <span class="grow"></span><button type="button" class="link no-print" data-goto="notes">عرض الكل ←</button></div>
-        <div class="card-b" id="sumPreBody"></div>
-      </div>
-
       {% if result.source_ref or result.sources %}
       <div class="card a-ref"><div class="card-b ref"><i class="fas fa-book-medical"></i><div>
         <b>المراجع العلمية</b>
@@ -528,66 +600,68 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
         {% if result.sources %}<div class="src-list"><b style="margin-top:8px">مصادر البحث</b>{% for s in result.sources %}<a href="{{ s.url }}" target="_blank" rel="noopener noreferrer nofollow" dir="auto"><i class="fas fa-arrow-up-right-from-square" style="font-size:.7rem"></i> {{ s.title }}</a>{% endfor %}</div>{% endif %}
       </div></div></div>
       {% endif %}
+    </section>
 
-    </div>
-  </section>
+    {# ================= MIDDLE: DETAILED PROTOCOL ================= #}
+    <section class="pane col col-det" id="pane-detail" hidden>
+      <h2 class="col-title t-navy"><i class="fas fa-list-check"></i> البروتوكول المفصل</h2>
 
-  {# ================= MODALITIES ================= #}
-  <section class="pane" id="pane-modalities" hidden>
-    <h5 class="print-title">الوسائل العلاجية</h5>
-    <div class="grid-2">
       {% if show_estim %}
-      <div class="card">
-        <div class="card-h"><i class="fas fa-bolt"></i> العلاج الكهربائي</div>
+      {% set pl = place_of(result.estim_params)|trim %}
+      <div class="card mdl mdl-es">
+        <div class="mdl-head"><span class="mdl-ic"><i class="fas fa-bolt"></i></span><h3>Electrotherapy</h3></div>
         <div class="card-b">
-          <div class="mod-h"><div class="ic ic-blue"><i class="fas fa-bolt"></i></div><div><small>نوع التيار</small><b dir="auto">{{ result.estim_type }}</b></div></div>
-          {{ kv(result.estim_params) }}
-          {% if electrode_images or result.electrode_image %}<div class="goal" style="border:0;margin-top:14px;padding-top:0"><b>دليل وضع الإلكترود</b></div>{% endif %}
-          {{ eg(electrode_images, result.electrode_image, True) }}
-          {% if result.estim_role %}<div class="goal"><b>الهدف العلاجي:</b> <span dir="auto">{{ result.estim_role }}</span></div>{% endif %}
+          <div class="mod-h"><div><small>Current type</small><b dir="auto">{{ result.estim_type }}</b></div></div>
+          {{ kvx(result.estim_params, '', 'placement') }}
+          <div class="place">
+            <div class="place-txt"><h4><i class="fas fa-location-crosshairs"></i> Electrode Placement</h4><p dir="auto">{{ pl if pl else '—' }}</p></div>
+            <div class="place-img">
+              {% if electrode_images or result.electrode_image %}{{ eg(electrode_images, result.electrode_image, True) }}
+              {% else %}<div class="slot-ph"><i class="fas fa-image"></i><span>Electrode placement image</span></div>{% endif %}
+            </div>
+          </div>
+          {% if result.estim_role %}<div class="goal"><b>Therapeutic Goal:</b> <span dir="auto">{{ result.estim_role }}</span></div>{% endif %}
         </div>
       </div>
       {% endif %}
+
       {% if show_us %}
-      <div class="card mod-us-card {{ 'warn' if us_warn else '' }}">
-        <div class="card-h"><i class="fas fa-wave-square" {% if us_warn %}style="color:var(--amber)"{% endif %}></i> الموجات فوق الصوتية</div>
+      <div class="card mdl mdl-us {{ 'warn' if us_warn else '' }}">
+        <div class="mdl-head"><span class="mdl-ic"><i class="fas fa-wave-square"></i></span><h3>Ultrasound</h3></div>
         <div class="card-b">
-          <div class="mod-h"><div class="ic {{ 'ic-amber' if us_warn else 'ic-teal' }}"><i class="fas fa-wave-square"></i></div><div><small>{{ 'تنبيه' if us_warn else 'نوع الموجات' }}</small><b dir="auto">{{ us_label }}</b></div></div>
-          {{ kv(result.us_params, 'warn' if us_warn else 'teal') }}
-          {% if result.us_role %}<div class="goal"><b>الهدف العلاجي:</b> <span dir="auto">{{ result.us_role }}</span></div>{% endif %}
+          <div class="mod-h"><div><small>{{ 'Warning' if us_warn else 'Type' }}</small><b dir="auto">{{ us_label }}</b></div></div>
+          {{ kvx(result.us_params, 'warn' if us_warn else 'teal') }}
+          {% if result.us_role %}<div class="goal"><b>Therapeutic Goal:</b> <span dir="auto">{{ result.us_role }}</span></div>{% endif %}
         </div>
       </div>
       {% endif %}
+
       {% if not show_estim and not show_us %}
-      <div class="card"><div class="card-b" style="color:var(--muted)">لا توجد توصية مسجلة بالعلاج الكهربائي أو الموجات فوق الصوتية لهذه الحالة. يُرجى مراجعة برنامج التمارين.</div></div>
+      <div class="card"><div class="card-b" style="color:var(--muted)">لا توجد توصية مسجلة بالعلاج الكهربائي أو الموجات فوق الصوتية لهذه الحالة. ركّز على برنامج التمارين.</div></div>
       {% endif %}
-    </div>
-  </section>
 
-  {# ================= EXERCISES (detail) ================= #}
-  <section class="pane" id="pane-exercises" hidden>
-    <h5 class="print-title">التمارين العلاجية</h5>
-    {% if result.ex_progression %}
-      <div class="callout c-blue" style="margin-bottom:14px"><h6><i class="fas fa-stairs"></i> التدرج العلاجي</h6><p dir="auto">{{ result.ex_progression }}</p></div>
-    {% endif %}
-    <div class="ex-tools no-print" id="exTools" hidden>
-      <div class="seg" role="group" aria-label="طريقة العرض"><button type="button" data-view="full" class="on">كامل</button><button type="button" data-view="compact">مختصر</button></div>
-      <span class="meta" id="exCount"></span>
-    </div>
-    <div id="exDetail"></div>
-    {% if result.exercises_role %}
-      <div class="callout c-green" style="margin-top:14px"><h6><i class="fas fa-bullseye"></i> هدف التمارين</h6><p dir="auto">{{ result.exercises_role }}</p></div>
-    {% endif %}
-  </section>
+      <div class="sec-band"><span class="mdl-ic"><i class="fas fa-person-running"></i></span><h3>Therapeutic Exercises</h3><span class="meta" id="exCount"></span></div>
+      {% if result.ex_progression %}
+        <div class="callout c-blue" style="margin-bottom:14px"><h6><i class="fas fa-stairs"></i> التدرج العلاجي</h6><p dir="auto">{{ result.ex_progression }}</p></div>
+      {% endif %}
+      <div class="ex-tools no-print" id="exTools" hidden>
+        <div class="seg" role="group" aria-label="طريقة العرض"><button type="button" data-view="full" class="on">كامل</button><button type="button" data-view="compact">مختصر</button></div>
+      </div>
+      <div id="exDetail"></div>
+      {% if result.exercises_role %}
+        <div class="callout c-green" style="margin-top:14px"><h6><i class="fas fa-bullseye"></i> هدف التمارين</h6><p dir="auto">{{ result.exercises_role }}</p></div>
+      {% endif %}
+    </section>
 
-  {# ================= NOTES ================= #}
-  {% if result.notes %}
-  <section class="pane" id="pane-notes" hidden>
-    <h5 class="print-title">الاحتياطات والملاحظات</h5>
-    <div id="notesRaw" class="card"><div class="card-b def-text" dir="auto">{{ result.notes }}</div></div>
-    <div id="notesStructured"></div>
-  </section>
-  {% endif %}
+    {# ================= LEFT: PRECAUTIONS ================= #}
+    <section class="pane col col-pre" id="pane-notes" hidden>
+      <h2 class="col-title t-red"><i class="fas fa-shield-halved"></i> الاحتياطات والتحذيرات</h2>
+      {% if result.notes %}<div id="notesRaw" class="card"><div class="card-b def-text" dir="auto">{{ result.notes }}</div></div>{% endif %}
+      <div id="notesStructured"></div>
+      <div class="card" id="preEmpty" hidden><div class="card-b" style="color:var(--muted)">لا توجد احتياطات خاصة مسجلة لهذه الحالة. راجع موانع استخدام الأجهزة الكهربائية قبل التطبيق.</div></div>
+    </section>
+
+  </div>
 
   {# raw exercise markup (parsed by script, never displayed as-is) #}
   <div id="exSource" hidden>
@@ -746,50 +820,21 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
     return box;
   }
 
-  /* ---------- summary table ---------- */
-  var sum = $('#sumEx');
-  if (sum) {
-    if (!total) {
-      var raw = $('#exSource');
-      var box = el('div', 'card-b raw-ex');
-      if (raw && raw.textContent.trim()) { box.innerHTML = raw.innerHTML; } else { box.textContent = 'لا توجد تمارين مسجلة.'; }
-      sum.appendChild(box);
-    } else {
-      var t = el('table', 'pe');
-      var th = el('thead'), tr = el('tr');
-      ['#', 'التمرين', 'الجرعة'].forEach(function (h, i) { var c = el('th', i === 2 ? 'hd-dose' : '', h); tr.appendChild(c); });
-      th.appendChild(tr); t.appendChild(th);
-      var tb = el('tbody'), n = 0;
-      phases.forEach(function (p, pi) {
-        if (phases.length > 1 || p.title) {
-          var r = el('tr', 'phase-row'), c = el('td'); c.colSpan = 3;
-          var pt = el('div', 'pt'); pt.appendChild(el('em', '', String(pi + 1)));
-          var tt = el('span', '', p.title || 'التمارين'); tt.dir = 'auto'; pt.appendChild(tt);
-          pt.appendChild(el('small', '', p.items.length + ' تمارين'));
-          c.appendChild(pt);
-          if (p.goal) { var g = el('span', 'pg', p.goal); g.dir = 'auto'; c.appendChild(g); }
-          r.appendChild(c); tb.appendChild(r);
-        }
-        p.items.forEach(function (it) {
-          n++;
-          var r = el('tr');
-          var c1 = el('td', 'n'); c1.appendChild(el('span', '', String(n)));
-          var c2 = el('td', 'name'); var s = el('strong', '', it.name); s.dir = 'auto'; c2.appendChild(s);
-          var gi = imagesFor(it.name);
-          if (gi.length) {
-            var sm = el('div', 'sum-media'), thumbBtn = el('button', 'sum-thumb'); thumbBtn.type = 'button'; thumbBtn.title = 'تكبير بطاقة التمرين';
-            var tim = el('img'); tim.loading = 'lazy'; tim.src = gi[0].url; tim.alt = gi[0].alt || it.name; thumbBtn.appendChild(tim);
-            thumbBtn.appendChild(el('span', 'zoom-badge', gi.length > 1 ? 'تكبير · +' + (gi.length - 1) + ' صور' : 'اضغط للتكبير'));
-            thumbBtn.addEventListener('click', function () { peZoom(gi, 0); });
-            sm.appendChild(thumbBtn); c2.appendChild(sm);
-          }
-          var c3 = el('td', 'dose');
-          if (it.dose) { var dc = el('span', 'dose-chip', it.dose); dc.dir = 'auto'; c3.appendChild(dc); } else { c3.appendChild(el('span', 'dash', '—')); }
-          r.appendChild(c1); r.appendChild(c2); r.appendChild(c3); tb.appendChild(r);
-        });
+  /* ---------- phase map (summary column) ---------- */
+  var pm = $('#phaseMap'), pmc = $('#phaseMapCard');
+  if (pm && total) {
+    phases.forEach(function (p, pi) {
+      var li = el('li'); var bt = el('button', 'pm-item'); bt.type = 'button';
+      bt.appendChild(el('span', 'pm-n', String(pi + 1)));
+      var tt = el('span', 'pm-t', p.title || 'التمارين'); tt.dir = 'auto'; bt.appendChild(tt);
+      bt.appendChild(el('span', 'pm-c', p.items.length + ' تمارين'));
+      bt.addEventListener('click', function () {
+        var tabs = $('.tabs'); if (tabs && getComputedStyle(tabs).display !== 'none') show('detail');
+        setTimeout(function () { var tg = $('#ph-' + (pi + 1)); if (tg) tg.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
       });
-      t.appendChild(tb); sum.appendChild(t);
-    }
+      li.appendChild(bt); pm.appendChild(li);
+    });
+    if (pmc) pmc.hidden = false;
   }
 
   /* ---------- detail tables ---------- */
@@ -803,7 +848,7 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
     } else {
       var n2 = 0;
       phases.forEach(function (p, pi) {
-        var sec = el('section', 'card phase');
+        var sec = el('section', 'card phase'); sec.id = 'ph-' + (pi + 1);
         var head = el('div', 'phase-head');
         head.appendChild(el('div', 'phase-no', String(pi + 1)));
         var hb = el('div'); var h3 = el('h3', '', p.title || 'التمارين'); h3.dir = 'auto'; hb.appendChild(h3);
@@ -814,16 +859,16 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
         p.items.forEach(function (it) {
           n2++;
           var card = el('article', 'excard');
-          var body = el('div', 'exbody');
-          var top = el('div', 'extop');
-          top.appendChild(el('span', 'exn', String(n2)));
-          var nm = el('h4', 'exname', it.name); nm.dir = 'auto'; top.appendChild(nm);
-          body.appendChild(top);
+          var nz = el('div', 'exname-col');
+          nz.appendChild(el('span', 'exn', String(n2)));
+          var nm = el('h4', 'exname', it.name); nm.dir = 'auto'; nz.appendChild(nm);
           if (it.dose) {
             var dz = el('div', 'exdose'); dz.appendChild(el('i', 'fas fa-stopwatch'));
-            var dsp = el('span', '', it.dose); dsp.dir = 'auto'; dz.appendChild(dsp); body.appendChild(dz);
+            var dsp = el('span', '', it.dose); dsp.dir = 'auto'; dz.appendChild(dsp); nz.appendChild(dz);
           }
-          if (it.instr) body.appendChild(buildInstr(it.instr));
+          card.appendChild(nz);
+          var body = el('div', 'exbody');
+          if (it.instr) { body.appendChild(buildInstr(it.instr)); } else { body.classList.add('empty'); }
           card.appendChild(body);
           var imgs = imagesFor(it.name);
           if (imgs.length) {
@@ -880,21 +925,20 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
         var content = tx.slice(f.i + f.len, end).trim();
         if (!content) return;
         var c = el('div', 'callout ' + f.def.cls); var h = el('h6'); var ic = el('i', 'fas ' + f.def.icon); h.appendChild(ic); h.appendChild(document.createTextNode(' ' + f.def.title));
-        var p = el('p', '', content); p.dir = 'auto'; c.appendChild(h); c.appendChild(p); outN.appendChild(c);
+        var p = el('p', '', content); p.dir = 'auto'; c.appendChild(h); c.appendChild(p);
+        var tgt = (f.def.cls === 'c-blue' || f.def.cls === 'c-green') ? ($('#sumNotes') || outN) : outN; tgt.appendChild(c);
         if (f.def.cls === 'c-red' || f.def.cls === 'c-amber') cautions.push({ title: f.def.title, text: norm(content) });
       });
       $('#notesRaw').hidden = true;
     }
   }
-  var pre = $('#sumPre'), preBody = $('#sumPreBody');
-  if (pre && preBody && cautions.length) {
-    cautions.slice(0, 3).forEach(function (c) {
-      var box = el('div', 'callout c-red'); var h = el('h6', '', c.title);
-      var txt = c.text.length > 260 ? c.text.slice(0, 260).replace(/\s+\S*$/, '') + '…' : c.text;
-      var p = el('p', '', txt); p.dir = 'auto'; box.appendChild(h); box.appendChild(p); preBody.appendChild(box);
-    });
-    pre.hidden = false;
+  var hasUsC = outN && outN.querySelector('.c-amber');
+  if (usw && usw.textContent.trim() && outN && !hasUsC) {
+    var uc = el('div', 'callout c-amber'); var uh = el('h6'); uh.appendChild(el('i', 'fas fa-wave-square')); uh.appendChild(document.createTextNode(' الموجات فوق الصوتية'));
+    var up = el('p', '', norm(usw.textContent)); up.dir = 'auto'; uc.appendChild(uh); uc.appendChild(up); outN.appendChild(uc);
   }
+  var rawBox = $('#notesRaw'), emp = $('#preEmpty');
+  if (emp && !(outN && outN.children.length) && !(rawBox && !rawBox.hidden)) emp.hidden = false;
 })();
 </script>
 <script>
