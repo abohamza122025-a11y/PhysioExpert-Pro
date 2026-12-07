@@ -21,6 +21,7 @@ import secrets
 import hmac
 import nh3
 import billing
+from diagnosis_names import display_title, english_for
 import paymob
 from billing import (PRICE_REGULAR_EGP, PRICE_STUDENT_EGP, EXTRA_PRINT_EGP,
                      INCLUDED_PRINTS, subscription_price, print_decision)
@@ -33,7 +34,7 @@ app = Flask(__name__)
 # ==========================================
 # سياسة الاشتراك (غيّر الأرقام من هنا فقط)
 # ==========================================
-TRIAL_DAYS = 30          # التجربة المجانية
+TRIAL_DAYS = 7           # التجربة المجانية: 7 أيام فقط، مرة واحدة لكل حساب (بتتحسب من تاريخ إنشاء الحساب)
 INSTAPAY_URL = os.environ.get('INSTAPAY_URL', 'https://ipn.eg/S/physioexpert8/instapay/7YV2qY')
 INSTAPAY_HANDLE = os.environ.get('INSTAPAY_HANDLE', 'physioexpert8@instapay')
 SUB_DAYS = 30            # مدة الاشتراك الشهري
@@ -974,8 +975,10 @@ def _clinical_protocol_result(condition, protocol):
         ultrasound_lines.extend(us_cautions)
 
     canonical = condition.canonical_name or {}
-    display_name = (canonical.get("ar") or canonical.get("en") or protocol.source_condition_name
-                    if isinstance(canonical, dict) else protocol.source_condition_name)
+    # العرض: الاسم الإنجليزي ثم العربي بين قوسين
+    _en = (canonical.get("en") if isinstance(canonical, dict) else None) or protocol.source_condition_name
+    _ar = (canonical.get("ar") if isinstance(canonical, dict) else None) or ""
+    display_name = display_title(_en, _ar)
     short_summary = summary.get("definition_short") or ""
     description = presentation.get("definition") or short_summary
     notes_text = "\n\n".join(part for part in [
@@ -1866,6 +1869,16 @@ def home():
         if not result:
             result = search_protocol(clean_query)
 
+        # 2.5) اسم عربي معروف في قاموس التشخيصات: نبحث بمقابله الإنجليزي
+        if not result:
+            _en = english_for(clean_query)
+            if _en:
+                try:
+                    result = find_clinical_protocol(_en) or search_protocol(_en)
+                except Exception as exc:
+                    app.logger.exception("Dictionary search failed: %s", exc)
+                    result = None
+
         # 3) Gemini: كاش، ثم ربط ذكي بالمكتبات (عربي/اختصارات/أخطاء إملائية)، ثم توليد بروتوكول جديد.
         if not result:
             result, ai_notice = ai_retrieve_or_generate(clean_query)
@@ -1877,8 +1890,10 @@ def home():
 
     electrode_images = electrode_images_for(result) if result else []
     exercise_images = exercise_images_for(result) if result else {}
+    _name = (result.get('disease_name') if isinstance(result, dict) else getattr(result, 'disease_name', '')) if result else ''
     return render_template('index.html', result=result, user=current_user, days_left=days_left,
-                           electrode_images=electrode_images, exercise_images=exercise_images, ai_notice=ai_notice)
+                           electrode_images=electrode_images, exercise_images=exercise_images, ai_notice=ai_notice,
+                           display_title=display_title(_name) if _name else '')
 
 
 # ==========================================
@@ -2721,7 +2736,7 @@ def register():
         if not email or len(email) > 150 or '@' not in email:
             flash('Enter a valid email address.', 'danger')
             return render_template('register.html', email=email, disease=disease), 400
-        if User.query.filter_by(email=email).first():
+        if User.query.filter_by(email=email).first() or _email_alias_taken(email):
             flash('This email is already registered. Please log in.', 'danger')
             return render_template('register.html', email=email, disease=disease), 400
         try:
@@ -2735,6 +2750,28 @@ def register():
         login_user(user)
         return redirect(url_for('home', disease=disease) if disease else url_for('home'))
     return render_template('register.html', disease=disease)
+
+
+def _canonical_email(e):
+    e = (e or '').strip().lower()
+    if '@' not in e:
+        return e
+    local, domain = e.rsplit('@', 1)
+    if domain in ('gmail.com', 'googlemail.com'):
+        local = local.split('+')[0].replace('.', '')
+        domain = 'gmail.com'
+    else:
+        local = local.split('+')[0]
+    return f'{local}@{domain}'
+
+
+def _email_alias_taken(email):
+    """التجربة المجانية لمرة واحدة: نفس الإيميل بنقاط أو +alias يتحسب حساب مكرر."""
+    target = _canonical_email(email)
+    for (e,) in db.session.query(User.email).all():
+        if _canonical_email(e) == target:
+            return True
+    return False
 
 
 @app.route('/logout', methods=['POST'])

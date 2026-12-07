@@ -20,21 +20,17 @@ for base, _, names in os.walk(HERE):
     for n in names:
         if n == "apply_update.py" or n.endswith(".pyc"):
             continue
-        full = os.path.join(base, n)
-        rel = os.path.relpath(full, HERE)
-        files.append(rel)
+        files.append(os.path.relpath(os.path.join(base, n), HERE))
 
 stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 backup = os.path.join(ROOT, f"backup_before_update_{stamp}")
-backed, replaced, added = 0, 0, 0
+replaced, added = 0, 0
 for rel in sorted(files):
-    src = os.path.join(HERE, rel)
-    dst = os.path.join(ROOT, rel)
+    src, dst = os.path.join(HERE, rel), os.path.join(ROOT, rel)
     if os.path.exists(dst):
         bdst = os.path.join(backup, rel)
         os.makedirs(os.path.dirname(bdst), exist_ok=True)
         shutil.copy2(dst, bdst)
-        backed += 1
         replaced += 1
     else:
         added += 1
@@ -43,6 +39,6 @@ for rel in sorted(files):
     print("✓", rel)
 
 print(f"\nتم: {replaced} ملف اتبدّل، {added} ملف جديد.")
-if backed:
+if replaced:
     print(f"النسخة الاحتياطية في: {backup}")
-print("الخطوة الجاية: git add . && git commit -m \"Update\" && git push")
+print('الخطوة الجاية: git add . && git commit -m "Update" && git push')
