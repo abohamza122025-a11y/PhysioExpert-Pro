@@ -34,7 +34,7 @@ input:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 4px rgba(37,89,
 <div class="box">
     <a class="logo" href="/">{% include '_brand.html' %}</a>
     <h1>إنشاء حساب جديد</h1>
-    <p class="sub">تجربة مجانية 30 يومًا، من غير أي بيانات دفع</p>
+    <p class="sub">تجربة مجانية 7 أيام (مرة واحدة لكل حساب)، من غير أي بيانات دفع</p>
     {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="alert {{ category }}" role="alert">{{ message }}</div>{% endfor %}{% endwith %}
     <form method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -51,7 +51,7 @@ input:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 4px rgba(37,89,
             </div>
             <div class="hint">12 حرفًا على الأقل.</div>
         </div>
-        <button type="submit" class="btn">ابدأ تجربتك المجانية (30 يومًا)</button>
+        <button type="submit" class="btn">ابدأ تجربتك المجانية (7 أيام)</button>
     </form>
     <div class="foot">عندك حساب؟ <a href="/login">سجّل الدخول</a></div>
 </div>

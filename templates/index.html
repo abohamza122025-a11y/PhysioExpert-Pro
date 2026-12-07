@@ -421,6 +421,14 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
 .pm-t{flex:1;min-width:0;font-weight:700;color:var(--navy);font-size:.9rem;line-height:1.5}
 .pm-c{flex:0 0 auto;font-size:.75rem;color:#5c6c92;background:#fff;border:1px solid var(--bd);border-radius:999px;padding:1px 10px}
 @media print{ .pv3{display:block} .col-title{display:none} }
+
+/* exercise frequency / intensity (moved into the exercises section) */
+.ex-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:14px;direction:ltr}
+.exm{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid var(--bd);border-radius:14px;padding:12px 14px;box-shadow:0 6px 16px rgba(37,89,199,.06)}
+.exm-ic{flex:0 0 38px;height:38px;border-radius:11px;background:var(--tint);color:var(--blue);display:grid;place-items:center}
+.exm-ic.ic-r{background:#fdecea;color:#c0392b}
+.exm small{display:block;font:600 .68rem 'Poppins',sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#5c6c92}
+.exm b{display:block;color:var(--navy);font-size:.98rem;line-height:1.5;text-align:left;unicode-bidi:plaintext}
 </style>
 <style>
 @media print{ body:not(.print-ok){display:none!important} }
@@ -536,12 +544,12 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
             <span class="badge b-gold no-print"><i class="fas fa-clock"></i> {{ 'اشتراك' if current_user.is_paid else 'فترة تجريبية' }} &middot; {{ days_left }} يوم متبقٍ</span>
           {% endif %}
         </div>
-        <h2 dir="auto">{{ result.disease_name }}</h2>
+        <h2 dir="auto">{{ display_title or result.disease_name }}</h2>
         <div class="meta" id="peMeta"></div>
       </div>
       <div class="no-print">
         {% if can_print_now %}
-          <button type="button" onclick="peAuthorizePrint(this)" data-title="{{ result.disease_name }}" class="btn btn-print"><i class="fas fa-print"></i> طباعة البروتوكول</button>
+          <button type="button" onclick="peAuthorizePrint(this)" data-title="{{ display_title or result.disease_name }}" class="btn btn-print"><i class="fas fa-print"></i> طباعة البروتوكول</button>
           {% if not current_user.is_admin %}{% set pq = print_quota() %}<div class="print-q">متبقي لك {{ pq.remaining }} من {{ pq.included }} طباعات هذا الشهر{% if pq.extra %} + {{ pq.extra }} إضافية{% endif %}</div>{% endif %}
         {% else %}
           <button class="btn" disabled><i class="fas fa-lock"></i> الطباعة للمشتركين</button>
@@ -560,14 +568,7 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
   </section>
 
   {# ---------- KPIs ---------- #}
-  {% if result.ex_frequency or result.ex_intensity %}
-  <section class="kpis">
 
-
-    {% if result.ex_frequency %}<div class="kpi"><div class="ic ic-gold"><i class="fas fa-calendar-check"></i></div><div><small>تكرار التمارين</small><b dir="auto">{{ result.ex_frequency }}</b></div></div>{% endif %}
-    {% if result.ex_intensity %}<div class="kpi"><div class="ic ic-red"><i class="fas fa-gauge-high"></i></div><div><small>الشدة</small><b dir="auto">{{ result.ex_intensity }}</b></div></div>{% endif %}
-  </section>
-  {% endif %}
 
   {# ---------- tabs (mobile only) ---------- #}
   <nav class="tabs no-print" role="tablist" aria-label="أقسام البروتوكول" style="--n: 3">
@@ -641,6 +642,12 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
       {% endif %}
 
       <div class="sec-band"><span class="mdl-ic"><i class="fas fa-person-running"></i></span><h3>Therapeutic Exercises</h3><span class="meta" id="exCount"></span></div>
+      {% if result.ex_frequency or result.ex_intensity %}
+      <div class="ex-meta">
+        {% if result.ex_frequency %}<div class="exm"><span class="exm-ic"><i class="fas fa-calendar-check"></i></span><div><small>Exercise Frequency</small><b dir="auto">{{ result.ex_frequency }}</b></div></div>{% endif %}
+        {% if result.ex_intensity %}<div class="exm"><span class="exm-ic ic-r"><i class="fas fa-gauge-high"></i></span><div><small>Intensity</small><b dir="auto">{{ result.ex_intensity }}</b></div></div>{% endif %}
+      </div>
+      {% endif %}
       {% if result.ex_progression %}
         <div class="callout c-blue" style="margin-bottom:14px"><h6><i class="fas fa-stairs"></i> التدرج العلاجي</h6><p dir="auto">{{ result.ex_progression }}</p></div>
       {% endif %}
