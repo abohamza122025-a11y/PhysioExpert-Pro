@@ -247,3 +247,16 @@ def test_unknown_email_starts_no_thread_and_sends_nothing(client, make_user, A, 
     with A.mail.record_messages() as outbox:
         client.post("/forgot-password", data={"email": "ghost@example.com", "csrf_token": t})
     assert started == [] and outbox == []
+
+
+def test_info_logs_are_visible_and_report_the_reset_outcome(client, make_user, A, caplog):
+    import logging
+    assert A.app.logger.getEffectiveLevel() <= logging.INFO       # بدونها سطور INFO بتختفي على Render
+    make_user()
+    t = csrf_token(client)
+    with caplog.at_level(logging.INFO, logger=A.app.logger.name):
+        client.post("/forgot-password", data={"email": "ghost@example.com", "csrf_token": t})
+        client.post("/forgot-password", data={"email": "dr@example.com", "csrf_token": t})
+    text = caplog.text
+    assert "no account: nothing sent" in text and "sending email" in text
+    assert "ghost@example.com" not in text and "dr@example.com" not in text      # مفيش إيميلات في اللوج

@@ -41,6 +41,10 @@ from clinical_models import register_clinical_models
 # ==========================================
 app = Flask(__name__)
 
+# Flask بيسيب مستوى اللوج WARNING، فسطور INFO (زي تتبّع استعادة كلمة السر) كانت بتختفي في Render
+import logging as _logging
+app.logger.setLevel(_logging.INFO)
+
 
 # ==========================================
 # سياسة الاشتراك (غيّر الأرقام من هنا فقط)
