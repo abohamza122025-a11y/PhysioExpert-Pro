@@ -1,0 +1,100 @@
+"""الصفحة الرئيسية."""
+import os
+import re
+import math
+import base64
+import pandas as pd
+from functools import wraps
+from datetime import datetime, timedelta
+from flask import Flask, render_template, request, redirect, url_for, flash, send_file, abort, session, jsonify
+from sqlalchemy import text, inspect, func
+from html import escape as html_escape
+from html.parser import HTMLParser
+from markupsafe import escape
+from io import BytesIO
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
+from google import genai
+from google.genai import types
+import json
+import secrets
+import hmac
+import nh3
+import billing
+import password_reset
+from diagnosis_names import display_title, english_for
+import paymob
+from billing import (PRICE_REGULAR_EGP, PRICE_STUDENT_EGP, EXTRA_PRINT_EGP,
+                     INCLUDED_PRINTS, subscription_price, print_decision)
+from flask_mail import Message as MailMessage
+
+from core import app, sanitize_rich_html
+from images import electrode_images_for, exercise_images_for
+from search import find_clinical_protocol, search_protocol
+from ai import ai_retrieve_or_generate
+
+
+
+@app.route('/', methods=['GET', 'POST'])
+def home():
+    # الزائر غير المسجل يشوف صفحة الهبوط
+    if not current_user.is_authenticated:
+        return render_template('landing.html')
+
+    if not current_user.has_access:
+        return redirect(url_for('subscription_expired'))
+
+    days_left = "Unlimited (Admin)" if current_user.is_admin else current_user.days_left
+    result = None
+    ai_notice = None
+    raw_query = request.args.get('disease') or request.form.get('disease')
+
+    if raw_query:
+        clean_query = " ".join(raw_query.strip().split())
+
+        # 0) البروتوكولات اللي اتراجعت بإيدك بتتقدّم على المحتوى العام (لو الاسم/الكلمة المفتاحية مطابقة).
+        try:
+            result = search_protocol(clean_query, reviewed_only=True, max_rank=2)
+        except Exception as exc:
+            app.logger.exception("Reviewed protocol search failed: %s", exc)
+            result = None
+
+        # 1) المكتبة السريرية الجديدة: canonical names + aliases EN/AR.
+        if not result:
+            try:
+                result = find_clinical_protocol(clean_query)
+            except Exception as exc:
+                # Keep the legacy system available, but expose the failure in logs.
+                app.logger.exception("Clinical library search failed: %s", exc)
+                result = None
+
+        # 2) Legacy protocol table remains as a fallback (الأقرب للاسم أولًا).
+        if not result:
+            result = search_protocol(clean_query)
+
+        # 2.5) اسم عربي معروف في قاموس التشخيصات: نبحث بمقابله الإنجليزي
+        if not result:
+            _en = english_for(clean_query)
+            if _en:
+                try:
+                    result = find_clinical_protocol(_en) or search_protocol(_en)
+                except Exception as exc:
+                    app.logger.exception("Dictionary search failed: %s", exc)
+                    result = None
+
+        # 3) Gemini: كاش، ثم ربط ذكي بالمكتبات (عربي/اختصارات/أخطاء إملائية)، ثم توليد بروتوكول جديد.
+        if not result:
+            result, ai_notice = ai_retrieve_or_generate(clean_query)
+
+        if result and not isinstance(result, dict):
+            result.exercises_list = sanitize_rich_html(result.exercises_list or "")
+        elif isinstance(result, dict) and not result.get("is_clinical_library"):
+            result["exercises_list"] = sanitize_rich_html(result.get("exercises_list", ""))
+
+    electrode_images = electrode_images_for(result) if result else []
+    exercise_images = exercise_images_for(result) if result else {}
+    _name = (result.get('disease_name') if isinstance(result, dict) else getattr(result, 'disease_name', '')) if result else ''
+    return render_template('index.html', result=result, user=current_user, days_left=days_left,
+                           electrode_images=electrode_images, exercise_images=exercise_images, ai_notice=ai_notice,
+                           display_title=display_title(_name) if _name else '')

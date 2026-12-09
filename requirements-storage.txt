@@ -1,0 +1,3 @@
+# مطلوب فقط لو IMAGE_STORAGE=s3
+-r requirements.txt
+boto3==1.43.7

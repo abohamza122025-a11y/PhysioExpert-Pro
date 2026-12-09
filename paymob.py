@@ -82,6 +82,10 @@ def create_checkout(*, amount_egp, reference, email, first_name, item_name,
         timeout=20,
     )
     r.raise_for_status()
-    client_secret = r.json()["client_secret"]
-    return (f"{BASE_URL}/unifiedcheckout/?publicKey={os.environ['PAYMOB_PUBLIC_KEY']}"
-            f"&clientSecret={client_secret}")
+    data = r.json()
+    client_secret = data["client_secret"]
+    url = (f"{BASE_URL}/unifiedcheckout/?publicKey={os.environ['PAYMOB_PUBLIC_KEY']}"
+           f"&clientSecret={client_secret}")
+    # رقم الأوردر اللي Paymob هيرجّعه موقّعًا في الـ webhook (order.id). لو الـ API ماردّش بيه بنرجّع None.
+    order_id = data.get("intention_order_id") or (data.get("intention_detail") or {}).get("order_id")
+    return url, (str(order_id) if order_id else None)

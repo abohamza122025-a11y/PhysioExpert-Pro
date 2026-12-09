@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local databases and Flask instance data (never commit real data)
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# Secrets and local config
+.env
+.env.*
+*.pem
+
+# Backups and local exports
+backups/
+*.sql
+*.dump
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

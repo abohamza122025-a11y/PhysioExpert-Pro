@@ -1,0 +1,408 @@
+"""صور الإلكترود وصور التمارين."""
+import os
+import re
+import math
+import base64
+import pandas as pd
+from functools import wraps
+from datetime import datetime, timedelta
+from flask import Flask, render_template, request, redirect, url_for, flash, send_file, abort, session, jsonify
+from sqlalchemy import text, inspect, func
+from html import escape as html_escape
+from html.parser import HTMLParser
+from markupsafe import escape
+from io import BytesIO
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+from werkzeug.security import generate_password_hash, check_password_hash
+from google import genai
+from google.genai import types
+import json
+import secrets
+import hmac
+import nh3
+import billing
+import password_reset
+from diagnosis_names import display_title, english_for
+import paymob
+from billing import (PRICE_REGULAR_EGP, PRICE_STUDENT_EGP, EXTRA_PRINT_EGP,
+                     INCLUDED_PRINTS, subscription_price, print_decision)
+from flask_mail import Message as MailMessage
+
+from clinical_rules import _norm_name
+from core import CLINICAL_MODELS, app, db
+import storage
+from models import ElectrodeImage, ExerciseImage, Protocol, admin_required
+from excel_io import exercises_to_rows
+
+
+
+
+
+# ==========================================
+# صور الإلكترود (من لوحة الأدمن)
+# ==========================================
+def read_image_bytes(upload, max_bytes=2 * 1024 * 1024):
+    if not upload or not upload.filename:
+        raise ValueError("Choose an image file.")
+    raw = upload.stream.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise ValueError(f"{upload.filename}: image exceeds the 2 MB limit.")
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        mime = "image/png"
+    elif raw.startswith(b"\xff\xd8\xff"):
+        mime = "image/jpeg"
+    elif raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
+        mime = "image/webp"
+    else:
+        raise ValueError(f"{upload.filename}: only valid PNG, JPEG or WEBP files are accepted.")
+    return raw, mime
+
+
+
+def electrode_images_for(result):
+    """يرجّع صور الإلكترود المرتبطة بالحالة (بأي اسم من أسمائها)."""
+    if not result:
+        return []
+    get = (lambda k: result.get(k)) if isinstance(result, dict) else (lambda k: getattr(result, k, None))
+    keys = {_norm_name(get('disease_name') or '')}
+    for n in (get('match_names') or []):
+        keys.add(_norm_name(n))
+    keys.discard('')
+    if not keys:
+        return []
+    try:
+        rows = (ElectrodeImage.query.with_entities(ElectrodeImage.id, ElectrodeImage.caption, ElectrodeImage.condition_label)
+                .filter(ElectrodeImage.condition_key.in_(list(keys))).order_by(ElectrodeImage.id.asc()).all())
+    except Exception as exc:
+        app.logger.exception("electrode image lookup failed: %s", exc)
+        return []
+    return [{'id': r.id, 'url': url_for('electrode_image_file', image_id=r.id),
+             'caption': r.caption or r.condition_label} for r in rows]
+
+
+
+def _discard_uploaded(keys):
+    """العملية فشلت بعد رفع ملفات لـ S3: امسحها عشان ما تفضلش يتيمة."""
+    for key in keys:
+        storage.delete_key(key, app.logger)
+
+
+def _image_bytes_or_404(img):
+    try:
+        return storage.load(img)
+    except storage.StorageError:
+        app.logger.exception('Image storage read failed for %s #%s', type(img).__name__, img.id)
+        abort(404)
+
+
+@app.route('/electrode-image/<int:image_id>', endpoint='electrode_image_file')
+@login_required
+def serve_electrode_image(image_id):
+    img = ElectrodeImage.query.get_or_404(image_id)
+    resp = send_file(BytesIO(_image_bytes_or_404(img)), mimetype=img.mime, max_age=86400)
+    resp.cache_control.public = False
+    resp.cache_control.private = True
+    return resp
+
+
+
+@app.route('/admin/electrode-images/add', methods=['POST'], endpoint='admin_add_electrode_image')
+@admin_required
+def admin_add_electrode_image():
+    label = (request.form.get('condition') or '').strip()[:250]
+    caption = (request.form.get('caption') or '').strip()[:250]
+    files = [f for f in request.files.getlist('image') if f and f.filename][:6]
+    if not label or not files:
+        flash('Choose a condition and at least one image.', 'danger')
+        return redirect(url_for('admin_dashboard') + '#electrode-images')
+    added = 0
+    created = []
+    try:
+        for f in files:
+            raw, mime = read_image_bytes(f)
+            row = ElectrodeImage(condition_key=_norm_name(label), condition_label=label,
+                                 caption=caption, mime=mime, data=b"")
+            storage.store_new(row, raw, mime, 'electrode', created)
+            db.session.add(row)
+            added += 1
+        db.session.commit()
+        flash(f'{added} electrode image(s) saved for "{label}".', 'success')
+    except ValueError as exc:
+        db.session.rollback()
+        _discard_uploaded(created)
+        flash(str(exc), 'danger')
+    except Exception:
+        db.session.rollback()
+        _discard_uploaded(created)
+        app.logger.exception("Unable to save electrode image")
+        flash('Unable to save the image.', 'danger')
+    return redirect(url_for('admin_dashboard') + '#electrode-images')
+
+
+
+@app.route('/admin/toggle-reviewed/<int:protocol_id>', methods=['POST'], endpoint='admin_toggle_reviewed')
+@admin_required
+def admin_toggle_reviewed(protocol_id):
+    p = Protocol.query.get_or_404(protocol_id)
+    p.reviewed = not bool(p.reviewed)
+    db.session.commit()
+    state = 'REVIEWED (shown before the generic library)' if p.reviewed else 'not reviewed'
+    flash(f'"{p.disease_name}" is now {state}.', 'success' if p.reviewed else 'info')
+    return redirect(url_for('admin_dashboard') + '#protocols')
+
+
+
+@app.route('/admin/electrode-images/<int:image_id>/delete', methods=['POST'], endpoint='admin_delete_electrode_image')
+@admin_required
+def admin_delete_electrode_image(image_id):
+    img = ElectrodeImage.query.get_or_404(image_id)
+    key = img.storage_key
+    db.session.delete(img)
+    db.session.commit()
+    storage.delete_key(key, app.logger)
+    flash('Electrode image deleted.', 'warning')
+    return redirect(url_for('admin_dashboard') + '#electrode-images')
+
+
+
+# ==========================================
+# صور التمارين (بطاقات الشرح) - من لوحة الأدمن
+# ==========================================
+def ex_key(s):
+    """مفتاح التمرين: حروف صغيرة وبدون رموز (لازم يطابق دالة key() في index.html)."""
+    return re.sub(r'[\W_]+', ' ', str(s or '').casefold()).strip()
+
+
+
+def process_exercise_image(upload, max_raw=6 * 1024 * 1024):
+    """يتحقق من الصورة ويضغطها (WEBP) علشان قاعدة البيانات متتقلش. بدون Pillow بتتخزن زي ما هي (لحد 3 ميجا)."""
+    if not upload or not upload.filename:
+        raise ValueError("Choose an image file.")
+    raw = upload.stream.read(max_raw + 1)
+    if len(raw) > max_raw:
+        raise ValueError(f"{upload.filename}: image exceeds the 6 MB limit.")
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        mime = "image/png"
+    elif raw.startswith(b"\xff\xd8\xff"):
+        mime = "image/jpeg"
+    elif raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
+        mime = "image/webp"
+    else:
+        raise ValueError(f"{upload.filename}: only valid PNG, JPEG or WEBP files are accepted.")
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        if len(raw) > 3 * 1024 * 1024:
+            raise ValueError(f"{upload.filename}: over 3 MB. Add Pillow to requirements.txt so images are compressed automatically.")
+        return raw, mime
+    try:
+        Image.MAX_IMAGE_PIXELS = 40_000_000
+        im = ImageOps.exif_transpose(Image.open(BytesIO(raw)))
+        if im.mode in ('RGBA', 'LA', 'P'):
+            im = im.convert('RGBA')
+            bg = Image.new('RGB', im.size, (255, 255, 255))
+            bg.paste(im, mask=im.split()[-1])
+            im = bg
+        else:
+            im = im.convert('RGB')
+        im.thumbnail((1600, 1600))
+        out = BytesIO()
+        im.save(out, 'WEBP', quality=88, method=4)
+        return out.getvalue(), 'image/webp'
+    except Exception:
+        raise ValueError(f"{upload.filename}: unreadable or unsafe image.")
+
+
+
+def collect_exercise_names():
+    """كل التمارين الموجودة في المكتبات (القديمة والسريرية): {key: [label, عدد البروتوكولات]}"""
+    names = {}
+
+    def add(label):
+        label = (label or '').strip()
+        k = ex_key(label)
+        if not k or label.lower() == 'exercise program':
+            return
+        if k in names:
+            names[k][1] += 1
+        else:
+            names[k] = [label, 1]
+
+    try:
+        for (html_,) in db.session.query(Protocol.exercises_list).all():
+            for row in exercises_to_rows(html_ or ''):
+                add(row[2])
+    except Exception as exc:
+        app.logger.exception("collect legacy exercises failed: %s", exc)
+    try:
+        for e in CLINICAL_MODELS["ClinicalExercise"].query.all():
+            c = e.content_en or {}
+            if isinstance(c, dict):
+                add(c.get('name'))
+    except Exception as exc:
+        app.logger.exception("collect clinical exercises failed: %s", exc)
+    return names
+
+
+
+def _image_keys(label, aliases):
+    keys = {ex_key(label)}
+    keys |= {ex_key(a) for a in (aliases or '').split(',') if a.strip()}
+    keys.discard('')
+    return keys
+
+
+
+def exercise_images_for(result):
+    """{مفتاح التمرين: [ {url, alt} ]} للتمارين الموجودة في البروتوكول المعروض."""
+    if not result:
+        return {}
+    html_ = result.get('exercises_list') if isinstance(result, dict) else getattr(result, 'exercises_list', '')
+    wanted = {ex_key(r[2]) for r in exercises_to_rows(html_ or '') if r[2]}
+    wanted.discard('')
+    if not wanted:
+        return {}
+    try:
+        recs = (ExerciseImage.query.with_entities(ExerciseImage.id, ExerciseImage.exercise_label, ExerciseImage.aliases,
+                ExerciseImage.caption, ExerciseImage.updated_at)
+                .order_by(ExerciseImage.sort_order, ExerciseImage.id).all())
+    except Exception as exc:
+        app.logger.exception("exercise image lookup failed: %s", exc)
+        return {}
+    out = {}
+    for r in recs:
+        ts = int(r.updated_at.timestamp()) if r.updated_at else 0
+        for k in _image_keys(r.exercise_label, r.aliases) & wanted:
+            out.setdefault(k, []).append({'url': url_for('exercise_image_file', image_id=r.id, v=ts),
+                                          'alt': r.caption or r.exercise_label})
+    return out
+
+
+
+@app.route('/exercise-image/<int:image_id>', endpoint='exercise_image_file')
+@login_required
+def serve_exercise_image(image_id):
+    img = ExerciseImage.query.get_or_404(image_id)
+    resp = send_file(BytesIO(_image_bytes_or_404(img)), mimetype=img.mime, max_age=31536000)  # الرابط فيه ?v= بيتغير مع كل تعديل
+    resp.cache_control.public = False
+    resp.cache_control.private = True
+    return resp
+
+
+
+def _exercise_images_redirect():
+    q = (request.form.get('q') or '').strip()
+    return redirect(url_for('admin_exercise_images', q=q) if q else url_for('admin_exercise_images'))
+
+
+
+@app.route('/admin/exercise-images')
+@admin_required
+def admin_exercise_images():
+    q = (request.args.get('q') or '').strip()
+    qk = q.casefold()
+    prefill = (request.args.get('exercise') or '').strip()[:250]
+    rows = (ExerciseImage.query.with_entities(ExerciseImage.id, ExerciseImage.exercise_label, ExerciseImage.aliases,
+            ExerciseImage.caption, ExerciseImage.sort_order, ExerciseImage.size_kb, ExerciseImage.updated_at)
+            .order_by(ExerciseImage.exercise_label, ExerciseImage.sort_order, ExerciseImage.id).all())
+    names = collect_exercise_names()
+    have, images = set(), []
+    for r in rows:
+        have |= _image_keys(r.exercise_label, r.aliases)
+        item = dict(id=r.id, label=r.exercise_label, aliases=r.aliases or '', caption=r.caption or '',
+                    order=r.sort_order or 0, size_kb=r.size_kb or 0, updated=r.updated_at,
+                    url=url_for('exercise_image_file', image_id=r.id, v=int(r.updated_at.timestamp()) if r.updated_at else 0))
+        if not qk or qk in f"{item['label']} {item['aliases']} {item['caption']}".casefold():
+            images.append(item)
+    missing_all = sorted(((lbl, cnt) for k, (lbl, cnt) in names.items() if k not in have), key=lambda x: (-x[1], x[0].lower()))
+    covered = sum(1 for k in names if k in have)
+    missing = [m for m in missing_all if not qk or qk in m[0].casefold()]
+    return render_template('admin_exercise_images.html', images=images, missing=missing[:400], missing_total=len(missing_all),
+                           total=len(names), covered=covered, prefill=prefill, q=q,
+                           exercise_names=sorted({v[0] for v in names.values()}, key=str.lower))
+
+
+
+@app.route('/admin/exercise-images/add', methods=['POST'], endpoint='admin_add_exercise_image')
+@admin_required
+def admin_add_exercise_image():
+    label = (request.form.get('exercise') or '').strip()[:250]
+    aliases = (request.form.get('aliases') or '').strip()[:500]
+    caption = (request.form.get('caption') or '').strip()[:250]
+    files = [f for f in request.files.getlist('image') if f and f.filename][:6]
+    if not label or not files:
+        flash('Choose an exercise and at least one image.', 'danger')
+        return _exercise_images_redirect()
+    created = []
+    try:
+        base = ExerciseImage.query.filter_by(exercise_key=ex_key(label)).count()
+        for i, f in enumerate(files):
+            raw, mime = process_exercise_image(f)
+            row = ExerciseImage(exercise_key=ex_key(label), exercise_label=label, aliases=aliases, caption=caption,
+                                sort_order=base + i, mime=mime, data=b"", size_kb=max(1, len(raw) // 1024))
+            storage.store_new(row, raw, mime, 'exercise', created)
+            db.session.add(row)
+        db.session.commit()
+        flash(f'{len(files)} image(s) saved for "{label}".', 'success')
+    except ValueError as exc:
+        db.session.rollback()
+        _discard_uploaded(created)
+        flash(str(exc), 'danger')
+    except Exception:
+        db.session.rollback()
+        _discard_uploaded(created)
+        app.logger.exception("Unable to save exercise image")
+        flash('Unable to save the image.', 'danger')
+    return _exercise_images_redirect()
+
+
+
+@app.route('/admin/exercise-images/<int:image_id>/update', methods=['POST'], endpoint='admin_update_exercise_image')
+@admin_required
+def admin_update_exercise_image(image_id):
+    img = ExerciseImage.query.get_or_404(image_id)
+    label = (request.form.get('exercise_label') or '').strip()[:250] or img.exercise_label
+    created = []
+    old_key = None
+    try:
+        img.exercise_label = label
+        img.exercise_key = ex_key(label)
+        img.aliases = (request.form.get('aliases') or '').strip()[:500]
+        img.caption = (request.form.get('caption') or '').strip()[:250]
+        try:
+            img.sort_order = int(request.form.get('sort_order') or 0)
+        except ValueError:
+            img.sort_order = 0
+        f = request.files.get('image')
+        if f and f.filename:
+            raw, mime = process_exercise_image(f)
+            old_key = storage.store_new(img, raw, mime, 'exercise', created)
+            img.size_kb = max(1, len(raw) // 1024)
+        img.updated_at = datetime.utcnow()
+        db.session.commit()
+        storage.delete_key(old_key, app.logger)
+        flash(f'"{label}" updated.', 'success')
+    except ValueError as exc:
+        db.session.rollback()
+        _discard_uploaded(created)
+        flash(str(exc), 'danger')
+    except Exception:
+        db.session.rollback()
+        _discard_uploaded(created)
+        app.logger.exception("Unable to update exercise image")
+        flash('Unable to update the image.', 'danger')
+    return _exercise_images_redirect()
+
+
+
+@app.route('/admin/exercise-images/<int:image_id>/delete', methods=['POST'], endpoint='admin_delete_exercise_image')
+@admin_required
+def admin_delete_exercise_image(image_id):
+    img = ExerciseImage.query.get_or_404(image_id)
+    key = img.storage_key
+    db.session.delete(img)
+    db.session.commit()
+    storage.delete_key(key, app.logger)
+    flash('Exercise image deleted.', 'warning')
+    return _exercise_images_redirect()

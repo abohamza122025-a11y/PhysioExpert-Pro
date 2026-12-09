@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Alerts - Physio Expert Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f4f7f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .admin-sidebar { background: #1e3c72; color: white; min-height: 100vh; padding: 20px; }
+        .card { border-radius: 15px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 admin-sidebar d-none d-md-block">
+            <h4 class="fw-bold mb-5 mt-3 text-center">ADMIN PANEL</h4>
+            <nav class="nav flex-column">
+                <a class="nav-link text-white mb-3" href="/"><i class="fas fa-home me-2"></i> View Site</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-gauge me-2"></i> Dashboard</a>
+                <a class="nav-link text-white mb-3 fw-bold" href="{{ url_for('admin_payments') }}"><i class="fas fa-triangle-exclamation me-2"></i> Payment Alerts</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-images me-2"></i> Exercise Images</a>
+            </nav>
+        </div>
+        <div class="col-md-10 p-4">
+            <h3 class="fw-bold mb-4">Payment Alerts</h3>
+            {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="alert alert-{{ 'danger' if category == 'danger' else category }}">{{ message }}</div>{% endfor %}{% endwith %}
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="fw-bold">Needs attention <span class="badge bg-{{ 'danger' if events else 'success' }}">{{ events|length }}</span></h5>
+                    <p class="text-muted small mb-3">Webhook events that could not be applied cleanly (amount mismatch, unknown reference, refunds, errors).</p>
+                    {% if events %}
+                    <div class="table-responsive"><table class="table table-sm align-middle">
+                        <thead><tr><th>#</th><th>Time (UTC)</th><th>Outcome</th><th>Reference</th><th>Txn</th><th>Amount</th><th>Note</th><th></th></tr></thead>
+                        <tbody>
+                        {% for e in events %}
+                        <tr>
+                            <td>{{ e.id }}</td>
+                            <td>{{ e.received_at.strftime('%Y-%m-%d %H:%M') if e.received_at else '' }}</td>
+                            <td><span class="badge bg-danger">{{ e.outcome }}</span></td>
+                            <td>{{ e.merchant_ref or '' }}</td>
+                            <td>{{ e.txn_id or '' }}</td>
+                            <td>{{ (e.amount_cents / 100)|round(2) if e.amount_cents is not none else '' }} {{ e.currency or '' }}</td>
+                            <td class="small">{{ e.note or '' }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('admin_resolve_webhook', event_id=e.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button class="btn btn-sm btn-outline-success">Resolved</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table></div>
+                    {% else %}<div class="text-success">Nothing to review.</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="fw-bold">Paid but subscription not active (last 7 days) <span class="badge bg-{{ 'danger' if not_activated else 'success' }}">{{ not_activated|length }}</span></h5>
+                    {% if not_activated %}
+                    <div class="table-responsive"><table class="table table-sm">
+                        <thead><tr><th>Payment</th><th>User</th><th>Amount (EGP)</th><th>Paid at</th></tr></thead>
+                        <tbody>
+                        {% for p, u in not_activated %}
+                        <tr><td>#{{ p.id }}</td><td>{{ u.email if u else 'user #' ~ p.user_id }}</td><td>{{ p.amount_egp }}</td><td>{{ p.paid_at.strftime('%Y-%m-%d %H:%M') if p.paid_at else '' }}</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table></div>
+                    <p class="small text-muted mb-0">Activate manually from the Dashboard, or check whether the subscription was cancelled afterwards.</p>
+                    {% else %}<div class="text-success">All recent payments are active.</div>{% endif %}
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="fw-bold">Pending for more than 1 hour <span class="badge bg-{{ 'warning text-dark' if stale_pending else 'success' }}">{{ stale_pending|length }}</span></h5>
+                    <p class="text-muted small">Customers who started checkout but no confirmation arrived. Usually abandoned; check Paymob if the customer says they paid.</p>
+                    {% if stale_pending %}
+                    <ul class="mb-0">{% for p in stale_pending %}<li>#{{ p.id }} - user #{{ p.user_id }} - {{ p.kind }} - {{ p.amount_egp }} EGP - {{ p.created_at.strftime('%Y-%m-%d %H:%M') }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="fw-bold">Last 50 webhooks</h5>
+                    <div class="table-responsive"><table class="table table-sm small">
+                        <thead><tr><th>#</th><th>Time (UTC)</th><th>Outcome</th><th>Reference</th><th>Txn</th><th>Success</th><th>Pending</th></tr></thead>
+                        <tbody>
+                        {% for e in recent %}
+                        <tr><td>{{ e.id }}</td><td>{{ e.received_at.strftime('%Y-%m-%d %H:%M') if e.received_at else '' }}</td><td>{{ e.outcome }}</td><td>{{ e.merchant_ref or '' }}</td><td>{{ e.txn_id or '' }}</td><td>{{ e.success }}</td><td>{{ e.pending }}</td></tr>
+                        {% else %}<tr><td colspan="7" class="text-muted">No webhooks yet.</td></tr>{% endfor %}
+                        </tbody>
+                    </table></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

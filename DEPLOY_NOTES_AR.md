@@ -1,0 +1,46 @@
+# ملاحظات النشر والإعداد (Staging أولاً)
+
+## قبل أول Deploy
+1. **قاعدة البيانات:** هيتضاف جدول `webhook_event` وعمود `storage_key` في جدولي الصور تلقائيًا عند التشغيل (`db.create_all()` + `ensure_columns()`). مفيش حذف ولا تعديل لبيانات موجودة. خد backup قبل أول تشغيل على Production.
+2. **المكتبات:** `requirements.txt` اتضاف له `Flask-Limiter` و`requests` و`Pillow` بنسخ مثبتة. شغّل `pip install -r requirements.txt`. للاختبارات: `requirements-dev.txt`. لو هتستخدم S3/R2: `requirements-storage.txt`.
+3. **الريبو:** اتشال `physio.db` من التتبع وأُضيف `.gitignore`. الملف لسه موجود في **تاريخ** git القديم؛ لو كان فيه بيانات حقيقية فغيّر كلمات سر أي حساب كان فيه، أو امسح التاريخ (`git filter-repo`) لو الريبو عام.
+4. **الاستيراد:** `scripts/clinical_import_mode.txt` رجع `DRY_RUN`. غيّره لـ `APPLY` بس لما تراجع نتيجة المعاينة.
+
+## متغيرات البيئة الجديدة (Render)
+| المتغير | الغرض |
+|---|---|
+| `SITE_URL` | **مطلوب على Render** لروابط استعادة كلمة السر ولروابط Paymob (`notification_url`/`redirection_url`) (مثال `https://physioexpertpro.onrender.com`). من غيره الدفع واستعادة كلمة السر بيرفضوا بدل ما يثقوا في Host header |
+| `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER` | إرسال الإيميل. من غيرهم صفحة "نسيت كلمة السر" بترجع لرسالة التواصل مع الدعم زي ما كانت |
+| `ADMIN_ALERT_EMAIL` | إيميل إنذارات الدفع (الافتراضي `ADMIN_EMAIL`). الإنذارات بتتسجّل في اللوج دايمًا |
+| `RATELIMIT_STORAGE_URI` | اختياري. من غيره العدّاد في ذاكرة كل worker (الـ Procfile الحالي worker واحد فمفيش مشكلة)؛ لو زوّدت الـ workers استخدم Redis (`redis://...`) |
+| `TRUST_PROXY` | `1` لو مش على Render وفي reverse proxy واحد قدام التطبيق. ماتفعّلهاش من غير proxy (هتسمح بتزوير `X-Forwarded-For`) |
+| `IMAGE_STORAGE` | `db` (الافتراضي) أو `s3` |
+| `S3_BUCKET`, `S3_ENDPOINT_URL`, `S3_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | لو `IMAGE_STORAGE=s3` (مع Cloudflare R2 لازم `S3_ENDPOINT_URL`) |
+
+## ⚠️ هتلاحظه بعد أول Deploy
+- **كل المستخدمين المسجّلين هيتطلب منهم تسجيل دخول مرة تانية** (الجلسة بقت مربوطة ببصمة كلمة السر، عشان تغيير كلمة السر يطرد أي جلسة قديمة).
+- `README_AR.md` و`apply_update.py` بيتكلموا عن نسخ `app.py` من حزمة تحديث: بعد التقسيم `app.py` لوحده مش كفاية (محتاج `core.py` و`models.py` وباقي الوحدات). انسخ الفولدر كله.
+
+## ما اتغيّر
+- **استعادة كلمة السر:** رابط موقّع صالح ساعة ولمرة واحدة، ومبيكشفش إذا كان الإيميل مسجّل.
+- **حماية الدفع:** كل webhook بيتسجّل في `webhook_event`. حالات (مبلغ مختلف، مرجع غير معروف، refund، خصم مرتين، رقم عملية مستخدم قبل كده، أوردر مش بتاع الطلب، فشل التطبيق) بتظهر في `/admin/payments` وبتتبعت إنذار. لو التطبيق فشل بيرجّع 500 فـ Paymob يعيد المحاولة.
+- **ربط الـ webhook بالطلب:** حقل `merchant_order_id` مش جزء من التوقيع (HMAC) عند Paymob، فبنخزّن رقم الأوردر (`order.id` الموقّع) على كل Payment ونرفض أي webhook رقم الأوردر فيه مختلف. رقم الأوردر بيتاخد من رد Paymob وقت فتح الدفع (`intention_order_id`)؛ **لازم تتأكد في أول عملية دفع تجريبية** إن عمود `provider_order_id` اتملى. لو Paymob ماردّش بيه، الحماية بترجع للتسجيل من أول webhook صالح (أضعف) والتنبيهات بتفضل شغالة.
+- **Rate limiting:** الدخول 5/دقيقة و30/ساعة، التسجيل 10/ساعة، استعادة كلمة السر 5/ساعة لكل IP.
+- **تقسيم `app.py`:** بقى نقطة دخول (`gunicorn app:app` شغّال كما هو) والكود في `core, models, auth, payments, images, ai, search, excel_io, ...`. أسماء الـ endpoints والروابط ما اتغيّرتش.
+- **الاختبارات:** `pip install -r requirements-dev.txt && pytest`.
+
+## نقل الصور إلى S3 (اختياري، تدريجي)
+1. اضبط المتغيرات و`IMAGE_STORAGE=s3`: الصور **الجديدة** بتروح للـ bucket، والقديمة بتفضل بتتعرض من القاعدة.
+2. **ماترجعش لـ `IMAGE_STORAGE=db` بعد ما تبدأ تستخدم S3**: الصور المرفوعة هتفضل تتعرض بس مش هيتمسح ملفها عند الحذف.
+3. `python scripts/migrate_images_to_storage.py` (معاينة) ثم `--apply` (القاعدة بتحتفظ بنسخة).
+4. بعد التأكد: `--apply --clear-db` لتفريغ النسخ من القاعدة.
+
+## النسخ الاحتياطي
+- **تحقق بنفسك من لوحة Render** إن قاعدة Production على خطة بتعمل backups (وإن مش على خطة مجانية بتنتهي). أنا ماقدرتش أشوف إعدادات حسابك.
+- نسخة إضافية تحت سيطرتك: `scripts/backup_db.py` (محتاج `pg_dump`) بيرفع نسخة مضغوطة لـ bucket **خاص** ويمسح الأقدم من 30 يوم. شغّله كـ Cron Job على Render يوميًا. **ماترفعش النسخ على GitHub.**
+- جرّب الاستعادة مرة على قاعدة تجريبية: نسخة ماتجرّبتش = نسخة مش مضمونة.
+
+## لسه مفتوح (مش اتعمل)
+- CSP لسه فيها `unsafe-inline` (محتاجة nonce في كل القوالب).
+- ما فحصتش القوالب (XSS) ولا فحص ملكية البيانات في كل route ولا منطق Gemini.
+- S3 وSMTP وPaymob ماتجرّبوش فعليًا (مفيش اتصال بيهم من بيئتي)؛ الاختبارات بتستخدم بدائل وهمية.
