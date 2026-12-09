@@ -93,6 +93,7 @@ def _dispatch_reset_email(user):
         with app.app_context():          # Flask-Mail محتاج app context بس
             try:
                 mail.send(msg)
+                app.logger.info('Password reset email handed to SMTP server (%s)', app.config.get('MAIL_SERVER'))
             except Exception:
                 app.logger.exception('Unable to send password reset email')
 
@@ -110,7 +111,11 @@ def forgot_password():
         email = request.form.get('email', '').strip().lower()
         user = User.query.filter(db.func.lower(User.email) == email).first() if email else None
         if user:
+            app.logger.info('Password reset requested for user #%s: sending email', user.id)
             _dispatch_reset_email(user)
+        else:
+            # بيتسجّل في اللوج بس (السيرفر)، والمستخدم بيشوف نفس الرسالة في الحالتين
+            app.logger.info('Password reset requested for an email with no account: nothing sent')
         # Same answer whether or not the account exists, so emails can't be enumerated.
         flash('لو الإيميل ده مسجّل عندنا، هتوصلك رسالة فيها رابط إعادة تعيين كلمة المرور خلال دقائق.', 'success')
         return redirect(url_for('forgot_password'))
