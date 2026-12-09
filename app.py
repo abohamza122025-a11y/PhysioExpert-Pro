@@ -119,7 +119,7 @@ from auth import (  # noqa: F401
     _canonical_email,
     _email_alias_taken,
     _reset_link_base,
-    _send_reset_email,
+    _build_reset_message,
     forgot_password,
     import_generated_json,
     login,

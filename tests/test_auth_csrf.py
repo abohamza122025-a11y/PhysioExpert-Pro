@@ -212,3 +212,38 @@ def test_forgot_password_returns_same_response_for_known_and_unknown_email(clien
     a = client.post("/forgot-password", data={"email": "dr@example.com", "csrf_token": t})
     b = client.post("/forgot-password", data={"email": "ghost@example.com", "csrf_token": t})
     assert (a.status_code, a.headers["Location"]) == (b.status_code, b.headers["Location"])
+
+
+def test_reset_email_is_sent_from_a_real_background_thread(client, make_user, A, monkeypatch):
+    """هذا هو مسار الإنتاج: الرابط يتبني في الطلب، والإرسال في thread (كان بيفشل بـ url_for برّه الطلب)."""
+    import threading
+    import auth
+    make_user()
+    started = []
+    real_thread = threading.Thread
+
+    class Recording(real_thread):
+        def start(self):
+            started.append(self)
+            super().start()
+
+    monkeypatch.setattr(auth.threading, "Thread", Recording)
+    monkeypatch.setitem(A.app.config, "FORCE_ASYNC_MAIL", True)
+    t = csrf_token(client)
+    with A.mail.record_messages() as outbox:
+        assert client.post("/forgot-password", data={"email": "dr@example.com", "csrf_token": t}).status_code == 302
+        for th in started:
+            th.join(timeout=10)
+    assert len(started) == 1
+    assert len(outbox) == 1 and re.search(r"https?://\S+/reset-password/\S+", outbox[0].body)
+
+
+def test_unknown_email_starts_no_thread_and_sends_nothing(client, make_user, A, monkeypatch):
+    import auth
+    started = []
+    monkeypatch.setattr(auth.threading, "Thread", lambda *a, **k: started.append(1))
+    monkeypatch.setitem(A.app.config, "FORCE_ASYNC_MAIL", True)
+    t = csrf_token(client)
+    with A.mail.record_messages() as outbox:
+        client.post("/forgot-password", data={"email": "ghost@example.com", "csrf_token": t})
+    assert started == [] and outbox == []

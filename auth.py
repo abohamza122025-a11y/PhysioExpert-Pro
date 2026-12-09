@@ -67,37 +67,39 @@ def _reset_link_base():
 
 
 
-def _dispatch_reset_email(user):
-    """بيبعت الإيميل في thread منفصل: وقت الرد واحد سواء الحساب موجود أو لأ (منع التخمين بالتوقيت)."""
-    uid = user.id
-
-    def work():
-        with app.app_context():
-            try:
-                u = db.session.get(User, uid)
-                if u:
-                    _send_reset_email(u)
-            except Exception:
-                app.logger.exception('Unable to send password reset email')
-
-    if app.config.get('TESTING'):
-        work()                       # في الاختبارات متزامن عشان النتيجة تتفحص فورًا
-    else:
-        threading.Thread(target=work, daemon=True).start()
-
-
-def _send_reset_email(user):
+def _build_reset_message(user):
+    """بيبني الرسالة (والرابط) جوه الطلب نفسه: url_for وrequest مش متاحين في thread منفصل."""
     base = _reset_link_base()
     if not base:
         app.logger.error('Password reset email not sent: SITE_URL is not configured.')
-        return False
+        return None
     token = password_reset.make_token(user, app.secret_key)
     link = f"{base}{url_for('reset_password', token=token)}"
-    msg = MailMessage(subject=password_reset.RESET_SUBJECT, recipients=[user.email],
-                      body=password_reset.reset_email_body(link))
-    mail.send(msg)
-    return True
+    return MailMessage(subject=password_reset.RESET_SUBJECT, recipients=[user.email],
+                       body=password_reset.reset_email_body(link))
 
+
+def _dispatch_reset_email(user):
+    """الرسالة بتتبني هنا، وإرسال SMTP البطيء بيحصل في thread: وقت الرد واحد سواء الحساب موجود أو لأ."""
+    try:
+        msg = _build_reset_message(user)
+    except Exception:
+        app.logger.exception('Unable to build password reset email')
+        return
+    if msg is None:
+        return
+
+    def work():
+        with app.app_context():          # Flask-Mail محتاج app context بس
+            try:
+                mail.send(msg)
+            except Exception:
+                app.logger.exception('Unable to send password reset email')
+
+    if app.config.get('TESTING') and not app.config.get('FORCE_ASYNC_MAIL'):
+        work()                       # في الاختبارات متزامن عشان النتيجة تتفحص فورًا
+    else:
+        threading.Thread(target=work, daemon=True).start()
 
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
