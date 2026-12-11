@@ -11,6 +11,7 @@
 |---|---|
 | `SITE_URL` | **مطلوب على Render** لروابط استعادة كلمة السر ولروابط Paymob (`notification_url`/`redirection_url`) (مثال `https://physioexpertpro.onrender.com`). من غيره الدفع واستعادة كلمة السر بيرفضوا بدل ما يثقوا في Host header |
 | `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER` | إرسال الإيميل. من غيرهم صفحة "نسيت كلمة السر" بترجع لرسالة التواصل مع الدعم زي ما كانت |
+| `BREVO_API_KEY` | **الأفضل على Render المجاني**: إرسال الإيميل عبر Brevo API (HTTPS) لأن Render بيمنع منافذ SMTP على الخطة المجانية. لو موجود بيُستخدم بدل SMTP، وبيحتاج بس `MAIL_DEFAULT_SENDER` (لازم يكون مرسِل مؤكَّد في Brevo ← Senders). الخطة المجانية 300 رسالة/يوم |
 | `ADMIN_ALERT_EMAIL` | إيميل إنذارات الدفع (الافتراضي `ADMIN_EMAIL`). الإنذارات بتتسجّل في اللوج دايمًا |
 | `RATELIMIT_STORAGE_URI` | اختياري. من غيره العدّاد في ذاكرة كل worker (الـ Procfile الحالي worker واحد فمفيش مشكلة)؛ لو زوّدت الـ workers استخدم Redis (`redis://...`) |
 | `TRUST_PROXY` | `1` لو مش على Render وفي reverse proxy واحد قدام التطبيق. ماتفعّلهاش من غير proxy (هتسمح بتزوير `X-Forwarded-For`) |

@@ -32,7 +32,7 @@ from flask_mail import Message as MailMessage
 
 from core import INSTAPAY_HANDLE, INSTAPAY_URL, SUB_DAYS, app, db, mail
 from models import Payment, PrintLog, User, WebhookEvent, admin_required
-from auth import mail_configured, _reset_link_base
+from auth import mail_configured, _reset_link_base, send_email
 
 
 
@@ -173,7 +173,7 @@ def _alert_admin(subject, body):
     to = (os.environ.get('ADMIN_ALERT_EMAIL') or os.environ.get('ADMIN_EMAIL') or '').strip()
     if to and mail_configured():
         try:
-            mail.send(MailMessage(subject=f'[Physio Expert Pro] {subject}', recipients=[to], body=body))
+            send_email(f'[Physio Expert Pro] {subject}', [to], body)
         except Exception:
             app.logger.exception('Unable to send payment alert email')
 

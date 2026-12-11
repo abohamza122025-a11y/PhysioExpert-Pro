@@ -22,6 +22,7 @@ import secrets
 import hmac
 import nh3
 import billing
+import mailer
 import password_reset
 import threading
 from diagnosis_names import display_title, english_for
@@ -52,7 +53,16 @@ def login():
 
 
 def mail_configured():
-    return bool(app.config.get('MAIL_SERVER') and app.config.get('MAIL_DEFAULT_SENDER'))
+    """الإيميل جاهز لو فيه مرسِل + (Brevo API أو سيرفر SMTP)."""
+    return bool(app.config.get('MAIL_DEFAULT_SENDER') and (mailer.api_enabled() or app.config.get('MAIL_SERVER')))
+
+
+def send_email(subject, recipients, body):
+    """بيبعت عبر Brevo API لو متظبط، وإلا عبر SMTP. بيرمي exception لو فشل."""
+    if mailer.api_enabled():
+        mailer.send_brevo(subject, recipients, body, sender=app.config['MAIL_DEFAULT_SENDER'])
+    else:
+        mail.send(MailMessage(subject=subject, recipients=recipients, body=body))
 
 
 
@@ -92,8 +102,9 @@ def _dispatch_reset_email(user):
     def work():
         with app.app_context():          # Flask-Mail محتاج app context بس
             try:
-                mail.send(msg)
-                app.logger.info('Password reset email handed to SMTP server (%s)', app.config.get('MAIL_SERVER'))
+                send_email(msg.subject, msg.recipients, msg.body)
+                app.logger.info('Password reset email handed to mail provider (%s)',
+                                'Brevo API' if mailer.api_enabled() else app.config.get('MAIL_SERVER'))
             except Exception:
                 app.logger.exception('Unable to send password reset email')
 
