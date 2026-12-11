@@ -134,6 +134,12 @@ footer a:hover{color:var(--blue)}
 .pv-bar b{margin-inline-start:12px;font:600 .78rem 'Poppins',sans-serif;color:#5c6c92}
 .pv-frame{display:block;width:100%;height:820px;border:0;background:#eef3ff}
 @media(max-width:640px){.pv-frame{height:640px}}
+.card .ic svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sticky-cta{display:none}
+@media(max-width:640px){
+  body{padding-bottom:84px}
+  .sticky-cta{display:block;position:fixed;bottom:14px;inset-inline:16px;z-index:30;background:var(--blue);color:#fff;text-align:center;padding:14px;border-radius:14px;font-weight:800;box-shadow:0 14px 30px rgba(37,89,199,.45)}
+}
 </style>
 </head>
 <body>
@@ -182,12 +188,12 @@ footer a:hover{color:var(--blue)}
     <h2>ليه <bdi>Physio Expert Pro</bdi>؟</h2>
     <p class="lead">اتصمم عشان يوفر وقتك ويرتب معلوماتك.</p>
     <div class="grid g3">
-      <div class="card"><div class="ic">🔎</div><h3>بحث سريع</h3><p>نتيجة في ثواني بمجرد كتابة اسم الحالة.</p></div>
-      <div class="card"><div class="ic">📋</div><h3>برنامج متكامل</h3><p>مراحل واضحة من التقييم للتأهيل والعودة للنشاط.</p></div>
-      <div class="card"><div class="ic">🎓</div><h3>للطلبة والأخصائيين</h3><p>مناسب للمذاكرة والتدريب العملي والمراجعة السريعة.</p></div>
-      <div class="card"><div class="ic">📚</div><h3>مبني على مصادر</h3><p>[اكتب هنا: البروتوكولات مبنية على guidelines وأبحاث منشورة، مع ذكر المراجع]</p></div>
-      <div class="card"><div class="ic">📱</div><h3>على أي جهاز</h3><p>موبايل أو لابتوب، من العيادة أو من البيت.</p></div>
-      <div class="card"><div class="ic">💰</div><h3>سعر رمزي</h3><p>اشتراك شهري بـ {{ price_regular }} جنيه، و{{ price_student }} جنيه للطلبة.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div><h3>بحث سريع</h3><p>نتيجة في ثواني بمجرد كتابة اسم الحالة.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="15" y2="16"/></svg></div><h3>برنامج متكامل</h3><p>مراحل واضحة من التقييم للتأهيل والعودة للنشاط.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div><h3>للطلبة والأخصائيين</h3><p>مناسب للمذاكرة والتدريب العملي والمراجعة السريعة.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div><h3>كروت تمارين مصوّرة</h3><p>بطاقات تمارين بالصور تقدر تكبّرها، وتختار منها وتطبع برنامج منزلي مخصص للمريض.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div><h3>على أي جهاز</h3><p>موبايل أو لابتوب، من العيادة أو من البيت.</p></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div><h3>سعر رمزي</h3><p>اشتراك شهري بـ {{ price_regular }} جنيه، و{{ price_student }} جنيه للطلبة.</p></div>
     </div>
   </div>
 </section>
@@ -692,5 +698,6 @@ body{padding:14px;background:#eef3ff} .no-print,.print-q{display:none!important}
   </div>
 </footer>
 
+<a class="sticky-cta" href="/register">جرّب مجانًا 7 أيام</a>
 </body>
 </html>

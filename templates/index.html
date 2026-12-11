@@ -429,6 +429,77 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
 .exm-ic.ic-r{background:#fdecea;color:#c0392b}
 .exm small{display:block;font:600 .68rem 'Poppins',sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#5c6c92}
 .exm b{display:block;color:var(--navy);font-size:.98rem;line-height:1.5;text-align:left;unicode-bidi:plaintext}
+
+/* ===================== v3: glance, sticky columns, chips, account menu, HEP ===================== */
+.glance{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.gl{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;font-weight:700;font-size:.82rem;border:1.5px solid var(--bd);background:#fff;color:var(--navy);direction:ltr}
+.gl[hidden]{display:none}
+.g-blue{background:#e4edfe;color:#2559c7;border-color:#c3d4f7}.g-teal{background:#e6f6f3;color:#0b7c6e;border-color:#bfe7de}
+.g-amber{background:#fff3da;color:#9a6416;border-color:#f0d9a8}.g-red{background:#fdecea;color:#a1271b;border-color:#f3c3be}
+.g-green{background:#e7f6ee;color:#146c43;border-color:#b6e1c8;direction:rtl}.g-navy{background:#14214f;color:#fff;border-color:#14214f}
+@media(min-width:1000px){
+  .col-sum,.col-pre{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto;scrollbar-width:thin;padding-inline-end:4px}
+}
+/* account menu */
+.acct{position:relative}
+.acct>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 8px;border:1.5px solid var(--bd);border-radius:999px;background:#fff;font-weight:700;color:var(--navy)}
+.acct>summary::-webkit-details-marker{display:none}
+.acct .av{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;font-size:.85rem}
+.acct .nm{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem}
+.acct>summary i{font-size:.7rem;color:#5c6c92}
+.acct-menu{position:absolute;inset-inline-end:0;top:calc(100% + 8px);min-width:230px;background:#fff;border:1.5px solid var(--bd);border-radius:14px;box-shadow:0 18px 40px rgba(20,33,79,.18);padding:8px;z-index:50}
+.acct-menu a,.acct-menu .out{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;color:var(--navy);font:inherit;font-weight:700;background:none;border:0;cursor:pointer;text-decoration:none;text-align:start}
+.acct-menu a:hover,.acct-menu .out:hover{background:var(--tint)}
+.acct-menu .out{color:#a1271b}
+.acct-menu form{margin:0}
+.acct-who{padding:8px 12px 10px;border-bottom:1px solid #e4ecfb;margin-bottom:6px}
+.acct-who small{display:block;color:#5c6c92;font-size:.72rem}.acct-who b{font-size:.85rem;word-break:break-all}
+@media(max-width:640px){.acct .nm{display:none}}
+/* recent searches */
+.recent{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:12px;font-size:.85rem;color:rgba(255,255,255,.8)}
+.recent a{background:rgba(255,255,255,.16);color:#fff;padding:3px 12px;border-radius:999px;text-decoration:none;font-weight:600}
+.recent a:hover{background:rgba(255,255,255,.28)}
+.recent[hidden]{display:none}
+/* parameter chips (big numbers like a device screen) */
+.pchips{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px;direction:ltr}
+.pchips:empty{display:none}
+.pchip{flex:1 1 120px;background:linear-gradient(160deg,#14214f,#2559c7);color:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 8px 18px rgba(37,89,199,.22)}
+.pchip small{display:block;font:600 .64rem 'Poppins',sans-serif;letter-spacing:.07em;text-transform:uppercase;opacity:.8}
+.pchip b{display:block;font:700 1.15rem 'Poppins','Cairo',sans-serif;line-height:1.35;margin-top:2px;unicode-bidi:plaintext;text-align:left}
+.pchip.teal{background:linear-gradient(160deg,#0b5f55,#0f9b8a)}.pchip.warn{background:linear-gradient(160deg,#8a5410,#c9852a)}
+.copyp{margin-inline-start:auto;border:1.5px solid var(--bd);background:#fff;border-radius:999px;padding:4px 12px;font:700 .75rem 'Poppins',sans-serif;color:var(--blue);cursor:pointer}
+.copyp:hover{background:var(--tint)}
+/* dose chips */
+.exdose.chips{background:transparent;border:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;margin:0;border-radius:0}
+.dchip{display:inline-flex;align-items:center;gap:6px;background:#e6f6f3;color:#0b7c6e;border:1px solid #c6ebe5;border-radius:10px;padding:3px 10px;font-weight:700;font-size:.8rem;white-space:nowrap}
+/* HEP */
+.exsel{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:.78rem;font-weight:700;color:#5c6c92;cursor:pointer;direction:rtl}
+.exsel input{width:17px;height:17px;accent-color:var(--blue)}
+.hep-bar{position:sticky;bottom:12px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:12px 14px;background:#14214f;color:#fff;border-radius:16px;box-shadow:0 14px 32px rgba(20,33,79,.35);direction:ltr}
+.hep-bar[hidden]{display:none}
+.hep-bar .hb-txt{font-weight:700}.hep-bar .hb-txt small{opacity:.75;font-weight:600}
+.hep-bar input{flex:1 1 150px;min-width:0;padding:8px 12px;border-radius:10px;border:0;font:inherit;font-size:.88rem}
+.hep-bar .btn{background:#fff;color:#14214f;border:0;border-radius:12px;font-weight:800;padding:9px 16px;cursor:pointer}
+.fab-print{position:fixed;inset-inline-start:14px;bottom:88px;width:54px;height:54px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:1.2rem;box-shadow:0 12px 26px rgba(37,89,199,.45);z-index:40;cursor:pointer}
+.fab-print[hidden]{display:none}
+@media(min-width:1000px){.fab-print{display:none!important}}
+#hepSheet{display:none}
+#hepSheet{font-family:Arial,sans-serif;color:#111;direction:ltr;padding:0 6mm}
+#hepSheet .hp-head{border-bottom:3px solid #2559c7;padding-bottom:8px;margin-bottom:12px}
+#hepSheet h1{margin:0 0 6px;font-size:22pt;color:#14214f}
+#hepSheet .hp-meta{font-size:10.5pt;color:#333;display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}
+#hepSheet .hp-item{display:flex;gap:14px;justify-content:space-between;align-items:flex-start;border:1px solid #c3d4f7;border-radius:8px;padding:10px 12px;margin-bottom:10px;break-inside:avoid}
+#hepSheet .hp-body{flex:1}
+#hepSheet h3{margin:0 0 4px;font-size:13pt;color:#14214f}
+#hepSheet .hp-dose{display:inline-block;background:#e6f6f3;color:#0b5f55;border-radius:6px;padding:2px 8px;font-weight:bold;font-size:10pt;margin-bottom:4px}
+#hepSheet .hp-instr{font-size:10pt;line-height:1.5;white-space:pre-line}
+#hepSheet img{width:42mm;height:auto;border:1px solid #c3d4f7;border-radius:6px}
+#hepSheet .hp-foot{margin-top:12px;font-size:9pt;color:#555;border-top:1px solid #ddd;padding-top:6px}
+@media print{
+  body.hep-mode > *:not(#hepSheet){display:none!important}
+  body.hep-mode #hepSheet{display:block!important}
+  .glance,.acct,.recent,.fab-print,.hep-bar,.copyp,.exsel{display:none!important}
+}
 </style>
 <style>
 @media print{ body:not(.print-ok){display:none!important} }
@@ -470,6 +541,18 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
   </div>
   {%- endif -%}
 {% endmacro %}
+{% macro topchips(s, tone='') %}
+  {%- set ns = namespace(n=0, used='') -%}
+  {%- set items = s|param_items -%}
+  {%- for pref in ['frequency','pulse','on/off','duration','mode'] -%}
+    {%- for k, v in items -%}
+      {%- if ns.n < 3 and k and pref in (k|lower) and (v|length) <= 26 and ('|' ~ k ~ '|') not in ns.used -%}
+        {%- set ns.used = ns.used ~ '|' ~ k ~ '|' -%}{%- set ns.n = ns.n + 1 -%}
+        <div class="pchip {{ tone }}"><small>{{ k|replace('_',' ') }}</small><b dir="auto">{{ v }}</b></div>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endfor -%}
+{% endmacro %}
 {% macro place_of(s) %}{% for k, v in (s|param_items) %}{% if k and 'placement' in (k|lower) %}{{ v }}{% endif %}{% endfor %}{% endmacro %}
 
 {# ---- electrode images (admin uploads + legacy single image) ---- #}
@@ -492,9 +575,15 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
     <a class="brand" href="/">{% include '_brand.html' %}</a>
     <div class="nav-actions">
       {% if current_user.is_authenticated %}
-        {% if current_user.is_admin %}<a href="/admin" class="btn btn-gold"><i class="fas fa-gear"></i> لوحة الإدارة</a>{% endif %}
-        <div class="who"><small>مسجل الدخول باسم</small><b>{{ user.email.split('@')[0] }}</b></div>
-        <form method="POST" action="/logout" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="btn btn-danger-o">تسجيل الخروج</button></form>
+        <details class="acct" id="acct">
+          <summary><span class="av">{{ user.email[0]|upper }}</span><span class="nm">{{ user.email.split('@')[0] }}</span><i class="fas fa-chevron-down"></i></summary>
+          <div class="acct-menu">
+            <div class="acct-who"><small>مسجل الدخول باسم</small><b dir="ltr">{{ user.email }}</b></div>
+            {% if current_user.is_admin %}<a href="/admin"><i class="fas fa-gear"></i> لوحة الإدارة</a>{% endif %}
+            <a href="{{ url_for('subscription_expired') }}"><i class="fas fa-crown"></i> {{ 'تجديد الاشتراك' if current_user.is_paid else 'الاشتراك' }}</a>
+            <form method="POST" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="out"><i class="fas fa-right-from-bracket"></i> تسجيل الخروج</button></form>
+          </div>
+        </details>
       {% else %}
         <a href="/login" class="btn btn-ghost">تسجيل الدخول</a>
         <a href="/register" class="btn">إنشاء حساب</a>
@@ -510,9 +599,11 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
     <form action="/" method="POST" class="search">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <label class="sr" for="q">اسم الحالة</label>
-      <input id="q" type="text" name="disease" placeholder="مثال: خشونة الركبة، الرباط الصليبي، السكتة الدماغية..." required>
+      <input id="q" type="text" name="disease" list="peSuggest" autocomplete="off" placeholder="مثال: خشونة الركبة، الرباط الصليبي، السكتة الدماغية..." required>
+      <datalist id="peSuggest"></datalist>
       <button type="submit"><i class="fas fa-magnifying-glass"></i> ابحث</button>
     </form>
+    <div class="recent" id="peRecent" hidden></div>
     <p class="search-hint" id="searchHint" hidden>جارٍ البحث... لو الحالة مش موجودة هيتم توليدها بالذكاء الاصطناعي وقد يستغرق ذلك حتى نصف دقيقة.</p>
   </div>
 </header>
@@ -570,6 +661,14 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
   {# ---------- KPIs ---------- #}
 
 
+  <div class="glance" id="glance">
+    {% if show_estim %}<span class="gl g-blue"><i class="fas fa-bolt"></i> Electrotherapy</span>{% endif %}
+    {% if show_us %}<span class="gl {{ 'g-amber' if us_warn else 'g-teal' }}"><i class="fas fa-wave-square"></i> Ultrasound{% if us_warn %} · caution{% endif %}</span>{% endif %}
+    <span class="gl g-navy" id="glEx" hidden></span>
+    <span class="gl g-red" id="glPre" hidden><i class="fas fa-triangle-exclamation"></i><span id="glPreT"> Precautions</span></span>
+    {% if result.reviewed %}<span class="gl g-green"><i class="fas fa-circle-check"></i> تمت المراجعة</span>{% endif %}
+  </div>
+
   {# ---------- tabs (mobile only) ---------- #}
   <nav class="tabs no-print" role="tablist" aria-label="أقسام البروتوكول" style="--n: 3">
     <button class="tab-btn active" role="tab" data-tab="summary" aria-selected="true"><i class="fas fa-table-list"></i><span class="t-full">ملخص البروتوكول</span><span class="t-short">الملخص</span></button>
@@ -610,9 +709,10 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
       {% if show_estim %}
       {% set pl = place_of(result.estim_params)|trim %}
       <div class="card mdl mdl-es">
-        <div class="mdl-head"><span class="mdl-ic"><i class="fas fa-bolt"></i></span><h3>Electrotherapy</h3></div>
+        <div class="mdl-head"><span class="mdl-ic"><i class="fas fa-bolt"></i></span><h3>Electrotherapy</h3><button type="button" class="copyp no-print" title="Copy parameters"><i class="fas fa-copy"></i> Copy</button></div>
         <div class="card-b">
           <div class="mod-h"><div><small>Current type</small><b dir="auto">{{ result.estim_type }}</b></div></div>
+          <div class="pchips">{{ topchips(result.estim_params) }}</div>
           {{ kvx(result.estim_params, '', 'placement') }}
           <div class="place">
             <div class="place-txt"><h4><i class="fas fa-location-crosshairs"></i> Electrode Placement</h4><p dir="auto">{{ pl if pl else '—' }}</p></div>
@@ -628,9 +728,10 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
 
       {% if show_us %}
       <div class="card mdl mdl-us {{ 'warn' if us_warn else '' }}">
-        <div class="mdl-head"><span class="mdl-ic"><i class="fas fa-wave-square"></i></span><h3>Ultrasound</h3></div>
+        <div class="mdl-head"><span class="mdl-ic"><i class="fas fa-wave-square"></i></span><h3>Ultrasound</h3><button type="button" class="copyp no-print" title="Copy parameters"><i class="fas fa-copy"></i> Copy</button></div>
         <div class="card-b">
           <div class="mod-h"><div><small>{{ 'Warning' if us_warn else 'Type' }}</small><b dir="auto">{{ us_label }}</b></div></div>
+          <div class="pchips">{{ topchips(result.us_params, 'warn' if us_warn else 'teal') }}</div>
           {{ kvx(result.us_params, 'warn' if us_warn else 'teal') }}
           {% if result.us_role %}<div class="goal"><b>Therapeutic Goal:</b> <span dir="auto">{{ result.us_role }}</span></div>{% endif %}
         </div>
@@ -651,6 +752,12 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
       {% if result.ex_progression %}
         <div class="callout c-blue" style="margin-bottom:14px"><h6><i class="fas fa-stairs"></i> التدرج العلاجي</h6><p dir="auto">{{ result.ex_progression }}</p></div>
       {% endif %}
+      <div class="hep-bar no-print" id="hepBar" hidden>
+        <div class="hb-txt"><b id="hepCount">0</b> selected <small>· Home Exercise Program</small></div>
+        <input id="hepPatient" placeholder="Patient name (optional)" maxlength="60" dir="auto">
+        <input id="hepClinic" placeholder="Clinic / therapist (optional)" maxlength="60" dir="auto">
+        <button id="hepPrint" type="button" class="btn"><i class="fas fa-print"></i> Print program</button>
+      </div>
       <div class="ex-tools no-print" id="exTools" hidden>
         <div class="seg" role="group" aria-label="طريقة العرض"><button type="button" data-view="full" class="on">كامل</button><button type="button" data-view="compact">مختصر</button></div>
       </div>
@@ -680,8 +787,14 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
   <section class="card empty">
     <div class="big"><i class="fas fa-magnifying-glass"></i></div>
     <h3 style="margin:0 0 6px;font-weight:800">لم يتم العثور على نتائج</h3>
-    <p style="margin:0;color:var(--muted)">جرّب البحث بكلمات مثل: الركبة، الكتف، أو السكتة الدماغية.</p>
+    <p style="margin:0;color:var(--muted)">جرّب البحث بكلمات مثل: الركبة، الكتف، أو السكتة الدماغية. سجّلنا بحثك وهنضيف الحالة قريبًا.</p>
     {% if ai_notice %}<p class="ai-note">{{ ai_notice }}</p>{% endif %}
+    <div class="chips">
+      <a class="chip" href="/?disease=Knee%20Osteoarthritis">Knee Osteoarthritis</a>
+      <a class="chip" href="/?disease=Low%20Back%20Pain">Low Back Pain</a>
+      <a class="chip" href="/?disease=Stroke">Stroke</a>
+    </div>
+    <p style="margin:14px 0 0"><a class="btn" style="display:inline-flex" href="mailto:{{ support_email }}?subject={{ 'طلب إضافة بروتوكول'|urlencode }}&body={{ ('الحالة المطلوبة: ' ~ (request.form.get('disease') or request.args.get('disease') or ''))|urlencode }}"><i class="fas fa-envelope"></i> اطلب إضافة هذه الحالة</a></p>
   </section>
 {% else %}
   <section class="card empty">
@@ -707,6 +820,9 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
   </div>
 </footer>
 
+<button type="button" class="fab-print no-print" id="fabPrint" onclick="peAuthorizePrint(this)" data-title="{{ display_title or result.disease_name }}" aria-label="طباعة البروتوكول" hidden><i class="fas fa-print"></i></button>
+<div id="hepSheet" data-title="{{ display_title or result.disease_name }}"></div>
+<script>window.PE_CAN_PRINT = {{ 'true' if (current_user.is_authenticated and (current_user.is_admin or current_user.can_print)) else 'false' }};</script>
 <script>window.PE_EXERCISE_IMAGES = {{ exercise_images|default({})|tojson }};</script>
 <script>
 (function () {
@@ -827,6 +943,79 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
     return box;
   }
 
+  /* ---------- dose chips (only when the whole dose text is understood) ---------- */
+  function buildDose(text) {
+    var rest = String(text || ''), chips = [];
+    function grab(re, fn) { var m = re.exec(rest); if (!m) return; chips.push(fn(m)); rest = rest.replace(m[0], ' '); }
+    var rng = function (v) { return String(v).replace(/\s+/g, ''); };
+    grab(/(\d+(?:\s*-\s*\d+)?)\s*sets?\b(?:\s*of)?/i, function (m) { return ['fa-layer-group', rng(m[1]) + ' sets']; });
+    grab(/(\d+(?:\s*-\s*\d+)?)\s*(?:repetitions?|reps?)\b/i, function (m) { return ['fa-rotate', rng(m[1]) + ' reps']; });
+    grab(/hold(?:ing)?(?:\s*for)?\s*(\d+(?:\s*-\s*\d+)?)\s*(?:seconds?|secs?)\b(?:\s*if possible)?/i, function (m) { return ['fa-hourglass-half', 'Hold ' + rng(m[1]) + 's']; });
+    grab(/(\d+(?:\s*-\s*\d+)?)\s*(?:seconds?|secs?)\s*hold\b/i, function (m) { return ['fa-hourglass-half', 'Hold ' + rng(m[1]) + 's']; });
+    grab(/(\d+(?:\s*-\s*\d+)?)\s*times?\s*(?:per|a|each|every|\/)\s*(day|week)\b/i, function (m) { return ['fa-calendar-day', rng(m[1]) + 'x / ' + m[2].toLowerCase()]; });
+    grab(/(\d+(?:\s*-\s*\d+)?)\s*(?:minutes?|mins?)\b/i, function (m) { return ['fa-clock', rng(m[1]) + ' min']; });
+    var leftover = rest.replace(/[(),;.]/g, ' ').replace(/\b(per|of|and|a|each|the|for|with)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    var wrap = el('div', 'exdose'); wrap.title = String(text || '');
+    if (!chips.length || leftover) {
+      wrap.appendChild(el('i', 'fas fa-stopwatch')); var sp = el('span', '', String(text)); sp.dir = 'auto'; wrap.appendChild(sp); return wrap;
+    }
+    wrap.className = 'exdose chips';
+    chips.forEach(function (c) { var ch = el('span', 'dchip'); ch.appendChild(el('i', 'fas ' + c[0])); ch.appendChild(document.createTextNode(' ' + c[1])); wrap.appendChild(ch); });
+    return wrap;
+  }
+
+  /* ---------- Home Exercise Program (select exercises -> print A4) ---------- */
+  var hepItems = [];
+  function hepUpdate() {
+    var n = hepItems.filter(function (h) { return h.cb.checked; }).length;
+    var bar = $('#hepBar'); if (!bar) return;
+    $('#hepCount').textContent = String(n); bar.hidden = n === 0;
+  }
+  function hepBuild() {
+    var box = $('#hepSheet'); if (!box) return false;
+    var chosen = hepItems.filter(function (h) { return h.cb.checked; });
+    if (!chosen.length) return false;
+    box.textContent = '';
+    var pt = ($('#hepPatient').value || '').trim(), cl = ($('#hepClinic').value || '').trim();
+    try { localStorage.setItem('pe_clinic', cl); } catch (e) {}
+    var head = el('div', 'hp-head');
+    head.appendChild(el('h1', '', 'Home Exercise Program'));
+    var meta = el('div', 'hp-meta');
+    meta.appendChild(el('div', '', 'Diagnosis: ' + (box.getAttribute('data-title') || '')));
+    if (pt) meta.appendChild(el('div', '', 'Patient: ' + pt));
+    if (cl) meta.appendChild(el('div', '', 'Clinic / Therapist: ' + cl));
+    meta.appendChild(el('div', '', 'Date: ' + new Date().toISOString().slice(0, 10)));
+    head.appendChild(meta); box.appendChild(head);
+    chosen.forEach(function (h, i) {
+      var c = el('div', 'hp-item');
+      var b = el('div', 'hp-body');
+      b.appendChild(el('h3', '', (i + 1) + '. ' + h.name));
+      if (h.dose) b.appendChild(el('div', 'hp-dose', h.dose));
+      if (h.instr) b.appendChild(el('div', 'hp-instr', String(h.instr).replace(/\s*\n\s*/g, '\n')));
+      c.appendChild(b);
+      var im = h.imgs();
+      if (im && im.length) { var pic = el('img'); pic.src = im[0].url; pic.alt = h.name; c.appendChild(pic); }
+      box.appendChild(c);
+    });
+    box.appendChild(el('div', 'hp-foot', 'For educational use. Follow your therapist\'s instructions. / للأغراض التوعوية، اتبع تعليمات الأخصائي المعالج.'));
+    return true;
+  }
+  (function () {
+    var cl = $('#hepClinic'); if (cl) { try { cl.value = localStorage.getItem('pe_clinic') || ''; } catch (e) {} }
+    var pb = $('#hepPrint');
+    if (pb) pb.addEventListener('click', function () {
+      if (!hepBuild()) return;
+      var title = ($('#hepSheet').getAttribute('data-title') || document.title);
+      window.peAuthorizeThen(title, function () { document.body.classList.add('hep-mode', 'print-ok'); window.print(); });
+    });
+  })();
+
+  /* ---------- quick glance: counts ---------- */
+  function glanceCounts() {
+    var g = $('#glEx'); if (g && total) { g.textContent = ''; g.appendChild(el('i', 'fas fa-person-running')); g.appendChild(document.createTextNode(' ' + total + ' exercises · ' + phases.length + ' phases')); g.hidden = false; }
+  }
+  glanceCounts();
+
   /* ---------- phase map (summary column) ---------- */
   var pm = $('#phaseMap'), pmc = $('#phaseMapCard');
   if (pm && total) {
@@ -869,9 +1058,11 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
           var nz = el('div', 'exname-col');
           nz.appendChild(el('span', 'exn', String(n2)));
           var nm = el('h4', 'exname', it.name); nm.dir = 'auto'; nz.appendChild(nm);
-          if (it.dose) {
-            var dz = el('div', 'exdose'); dz.appendChild(el('i', 'fas fa-stopwatch'));
-            var dsp = el('span', '', it.dose); dsp.dir = 'auto'; dz.appendChild(dsp); nz.appendChild(dz);
+          if (it.dose) { nz.appendChild(buildDose(it.dose)); }
+          if (window.PE_CAN_PRINT) {
+            var lb = el('label', 'exsel'); var cbx = el('input'); cbx.type = 'checkbox'; cbx.addEventListener('change', hepUpdate);
+            lb.appendChild(cbx); lb.appendChild(el('span', '', 'أضف للبرنامج المنزلي')); nz.appendChild(lb);
+            (function (itx) { hepItems.push({ cb: cbx, name: itx.name, dose: itx.dose, instr: itx.instr, imgs: function () { return imagesFor(itx.name); } }); })(it);
           }
           card.appendChild(nz);
           var body = el('div', 'exbody');
@@ -914,7 +1105,11 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
     { key: 'Diagnosis', icon: 'fa-stethoscope', cls: 'c-blue', title: 'التقييم والتشخيص' },
     { key: 'Manual Therapy', icon: 'fa-hands', cls: 'c-green', title: 'العلاج اليدوي' },
     { key: 'العلاج اليدوي', icon: 'fa-hands', cls: 'c-green', title: 'العلاج اليدوي' },
-    { key: 'Precautions', icon: 'fa-triangle-exclamation', cls: 'c-red', title: 'الاحتياطات وموانع الاستخدام' },
+    { key: 'Red flags', icon: 'fa-flag', cls: 'c-red', title: 'علامات الخطر (Red Flags)' },
+    { key: 'Contraindications', icon: 'fa-ban', cls: 'c-red', title: 'موانع الاستخدام' },
+    { key: 'Contraindication', icon: 'fa-ban', cls: 'c-red', title: 'موانع الاستخدام' },
+    { key: 'Precautions', icon: 'fa-triangle-exclamation', cls: 'c-amber', title: 'الاحتياطات' },
+    { key: 'Warnings', icon: 'fa-circle-exclamation', cls: 'c-amber', title: 'تنبيهات' },
     { key: 'Ultrasound cautions', icon: 'fa-wave-square', cls: 'c-amber', title: 'احتياطات الموجات فوق الصوتية' }
   ];
   var cautions = [];
@@ -944,27 +1139,95 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
     var uc = el('div', 'callout c-amber'); var uh = el('h6'); uh.appendChild(el('i', 'fas fa-wave-square')); uh.appendChild(document.createTextNode(' الموجات فوق الصوتية'));
     var up = el('p', '', norm(usw.textContent)); up.dir = 'auto'; uc.appendChild(uh); uc.appendChild(up); outN.appendChild(uc);
   }
+  var glPre = $('#glPre');
+  if (glPre && outN) {
+    var hasRed = outN.querySelector('.c-red'), hasAmb = outN.querySelector('.c-amber');
+    if (hasRed || hasAmb) { glPre.className = 'gl ' + (hasRed ? 'g-red' : 'g-amber'); var gt = $('#glPreT'); if (gt) gt.textContent = hasRed ? ' Contraindications / red flags' : ' Precautions'; glPre.hidden = false; }
+  }
   var rawBox = $('#notesRaw'), emp = $('#preEmpty');
   if (emp && !(outN && outN.children.length) && !(rawBox && !rawBox.hidden)) emp.hidden = false;
 })();
 </script>
 <script>
-function peAuthorizePrint(btn){
+function peAuthorizeThen(title, onOk, btn){
   var fd=new FormData();
   fd.append('csrf_token','{{ csrf_token }}');
-  fd.append('title',btn.dataset.title||document.title);
-  btn.disabled=true;
+  fd.append('title',title||document.title);
+  if(btn) btn.disabled=true;
   fetch('{{ url_for("print_authorize") }}',{method:'POST',body:fd,credentials:'same-origin'})
    .then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});})
    .then(function(x){
-     btn.disabled=false;
-     if(x.j.ok){document.body.classList.add('print-ok');window.print();}
+     if(btn) btn.disabled=false;
+     if(x.j.ok){ onOk(); }
      else if(x.j.reason==='quota_exhausted'){
        if(confirm('استهلكت طباعات هذا الشهر. الطباعة الإضافية بـ '+x.j.price+' جنيه. تفتح تعليمات الدفع؟')){location.href='{{ url_for("subscription_expired") }}#extra';}
      } else {alert('الطباعة متاحة للمشتركين فقط.');}
-   }).catch(function(){btn.disabled=false;alert('تعذّر الاتصال. حاول مرة أخرى.');});
+   }).catch(function(){ if(btn) btn.disabled=false; alert('تعذّر الاتصال. حاول مرة أخرى.');});
 }
-window.addEventListener('afterprint',function(){document.body.classList.remove('print-ok');});
+function peAuthorizePrint(btn){
+  peAuthorizeThen(btn.dataset.title||document.title, function(){ document.body.classList.add('print-ok'); window.print(); }, btn);
+}
+window.addEventListener('afterprint',function(){document.body.classList.remove('print-ok','hep-mode');});
+
+/* account menu: close on outside click */
+document.addEventListener('click',function(e){var d=document.getElementById('acct'); if(d && d.open && !d.contains(e.target)) d.open=false;});
+
+/* search: autocomplete + recent searches */
+(function(){
+  var q=document.getElementById('q'), dl=document.getElementById('peSuggest'), rc=document.getElementById('peRecent');
+  if(!q) return;
+  var t=null;
+  q.addEventListener('input',function(){
+    clearTimeout(t); var v=q.value.trim(); if(v.length<2) return;
+    t=setTimeout(function(){
+      fetch('{{ url_for("suggest") }}?q='+encodeURIComponent(v),{credentials:'same-origin'}).then(function(r){return r.json();}).then(function(list){
+        if(!dl) return; dl.textContent='';
+        list.forEach(function(it){var o=document.createElement('option'); o.value=it.value; o.label=it.label; dl.appendChild(o);});
+      }).catch(function(){});
+    },220);
+  });
+  var form=q.form;
+  if(form) form.addEventListener('submit',function(){
+    try{var arr=JSON.parse(localStorage.getItem('pe_recent')||'[]'); var v=q.value.trim();
+      arr=[v].concat(arr.filter(function(x){return x.toLowerCase()!==v.toLowerCase();})).slice(0,5); localStorage.setItem('pe_recent',JSON.stringify(arr));}catch(e){}
+  });
+  try{
+    var arr=JSON.parse(localStorage.getItem('pe_recent')||'[]');
+    if(rc && arr.length){
+      var lab=document.createElement('span'); lab.textContent='آخر بحث:'; rc.appendChild(lab);
+      arr.forEach(function(x){var a=document.createElement('a'); a.href='/?disease='+encodeURIComponent(x); a.textContent=x; a.dir='auto'; rc.appendChild(a);});
+      rc.hidden=false;
+    }
+  }catch(e){}
+})();
+
+/* copy parameters */
+document.querySelectorAll('.copyp').forEach(function(b){
+  b.addEventListener('click',function(){
+    var card=b.closest('.mdl'); if(!card) return;
+    var lines=[card.querySelector('h3').textContent];
+    var ty=card.querySelector('.mod-h b'); if(ty) lines.push('Type: '+ty.textContent.trim());
+    card.querySelectorAll('.kvx .kv-row').forEach(function(r){var k=r.querySelector('.k'), v=r.querySelector('.v'); if(k&&v) lines.push(k.textContent.trim()+': '+v.textContent.trim());});
+    var txt=lines.join('\n');
+    var done=function(){var o=b.innerHTML; b.textContent='Copied ✓'; setTimeout(function(){b.innerHTML=o;},1500);};
+    if(navigator.clipboard){navigator.clipboard.writeText(txt).then(done);}
+  });
+});
+
+/* mobile: floating print button + swipe between tabs */
+(function(){
+  var fab=document.getElementById('fabPrint'); if(fab && window.PE_CAN_PRINT) fab.hidden=false;
+  var pv=document.querySelector('.pv3'); if(!pv) return;
+  var order=['summary','detail','notes'], sx=0, sy=0, on=false;
+  pv.addEventListener('touchstart',function(e){ if(window.innerWidth>=1000) return; var t=e.touches[0]; sx=t.clientX; sy=t.clientY; on=true; },{passive:true});
+  pv.addEventListener('touchend',function(e){
+    if(!on) return; on=false; var t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy;
+    if(Math.abs(dx)<90||Math.abs(dy)>45) return;
+    var cur=0; order.forEach(function(id,i){var p=document.getElementById('pane-'+id); if(p && !p.hidden) cur=i;});
+    var nx=dx<0?cur+1:cur-1; if(nx<0||nx>2) return;
+    var btn=document.querySelector('.tab-btn[data-tab="'+order[nx]+'"]'); if(btn) btn.click();
+  },{passive:true});
+})();
 </script>
 </body>
 </html>
