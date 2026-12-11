@@ -29,7 +29,8 @@ from billing import (PRICE_REGULAR_EGP, PRICE_STUDENT_EGP, EXTRA_PRINT_EGP,
                      INCLUDED_PRINTS, subscription_price, print_decision)
 from flask_mail import Message as MailMessage
 
-from core import app, sanitize_rich_html
+from core import app, db, sanitize_rich_html, CLINICAL_MODELS
+from models import SearchMiss, Protocol, admin_required
 from images import electrode_images_for, exercise_images_for
 from search import find_clinical_protocol, search_protocol
 from ai import ai_retrieve_or_generate
@@ -88,9 +89,21 @@ def home():
             result, ai_notice = ai_retrieve_or_generate(clean_query)
 
         if result and not isinstance(result, dict):
+            try:
+                db.session.expunge(result)   # منع حفظ النص المعقّم في الداتابيز بالغلط
+            except Exception:
+                pass
             result.exercises_list = sanitize_rich_html(result.exercises_list or "")
         elif isinstance(result, dict) and not result.get("is_clinical_library"):
             result["exercises_list"] = sanitize_rich_html(result.get("exercises_list", ""))
+
+    if raw_query and not result:
+        try:
+            db.session.add(SearchMiss(query=" ".join(raw_query.strip().split())[:200].lower(), user_id=current_user.id))
+            db.session.commit()
+        except Exception as exc:
+            db.session.rollback()
+            app.logger.warning("search miss log failed: %s", exc)
 
     electrode_images = electrode_images_for(result) if result else []
     exercise_images = exercise_images_for(result) if result else {}
@@ -98,3 +111,51 @@ def home():
     return render_template('index.html', result=result, user=current_user, days_left=days_left,
                            electrode_images=electrode_images, exercise_images=exercise_images, ai_notice=ai_notice,
                            display_title=display_title(_name) if _name else '')
+
+
+_SUGGEST_CACHE = {"t": 0, "names": []}
+
+
+def _all_suggest_names():
+    """أسماء للاقتراحات: القاموس + المكتبة السريرية + الجدول القديم (بتتخزن 10 دقايق)."""
+    import time
+    if time.time() - _SUGGEST_CACHE["t"] < 600 and _SUGGEST_CACHE["names"]:
+        return _SUGGEST_CACHE["names"]
+    from diagnosis_names import AR_NAMES
+    names = set(AR_NAMES.keys()) | set(AR_NAMES.values())
+    try:
+        for (n,) in db.session.query(Protocol.disease_name).all():
+            if n:
+                names.add(n.strip())
+        for c in CLINICAL_MODELS["ClinicalCondition"].query.all():   # (النسخة المرفوعة كانت بتستخدم اسم غير معرّف فبيتبلع الخطأ)
+            cn = c.canonical_name if isinstance(c.canonical_name, dict) else {}
+            for k in ("en", "ar"):
+                if cn.get(k):
+                    names.add(str(cn[k]).strip())
+    except Exception as exc:
+        app.logger.warning("suggest names failed: %s", exc)
+    _SUGGEST_CACHE.update(t=time.time(), names=sorted(names))
+    return _SUGGEST_CACHE["names"]
+
+
+@app.route('/suggest', endpoint='suggest')
+@login_required
+def suggest():
+    q = " ".join((request.args.get('q') or '').strip().lower().split())
+    if len(q) < 2:
+        return jsonify([])
+    out = []
+    for n in _all_suggest_names():
+        if q in n.lower():
+            out.append({"value": n, "label": display_title(n)})
+            if len(out) >= 8:
+                break
+    return jsonify(out)
+
+
+@app.route('/admin/missed-searches', endpoint='admin_missed_searches')
+@admin_required
+def admin_missed_searches():
+    rows = (db.session.query(SearchMiss.query, func.count(SearchMiss.id).label('n'), func.max(SearchMiss.created_at))
+            .group_by(SearchMiss.query).order_by(func.count(SearchMiss.id).desc()).limit(200).all())
+    return render_template('admin_missed.html', rows=rows)

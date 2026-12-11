@@ -44,7 +44,7 @@ def login():
         password = request.form.get('password', '')
         user = User.query.filter_by(email=email).first()
         if user and check_password_hash(user.password, password):
-            login_user(user)
+            login_user(user, remember=True)
             return redirect(url_for('home', disease=disease) if disease else url_for('home'))
         flash('Login Failed. Check email/password', 'danger')
         return render_template('login.html', email=email, disease=disease), 401
@@ -182,7 +182,7 @@ def register():
             db.session.rollback()
             flash('Unable to create account. Please try again.', 'danger')
             return render_template('register.html', email=email, disease=disease), 400
-        login_user(user)
+        login_user(user, remember=True)
         return redirect(url_for('home', disease=disease) if disease else url_for('home'))
     return render_template('register.html', disease=disease)
 

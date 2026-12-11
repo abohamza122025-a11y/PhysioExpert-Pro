@@ -67,6 +67,7 @@ from clinical_rules import (  # noqa: F401
     find_rule_key,
 )
 from models import (  # noqa: F401
+    SearchMiss,
     AIProtocol,
     AIUsage,
     ElectrodeImage,
@@ -197,6 +198,10 @@ from payments import (  # noqa: F401
     subscription_expired,
 )
 from pages import (  # noqa: F401
+    _SUGGEST_CACHE,
+    _all_suggest_names,
+    admin_missed_searches,
+    suggest,
     home,
 )
 from admin_protocols import (  # noqa: F401

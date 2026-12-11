@@ -203,6 +203,14 @@ class WebhookEvent(db.Model):
 
 
 
+class SearchMiss(db.Model):
+    """بحثات ماطلعش لها بروتوكول: دي قايمة المحتوى الجاي."""
+    id = db.Column(db.Integer, primary_key=True)
+    query = db.Column(db.String(200), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+
 class ElectrodeImage(db.Model):
     """صور أماكن وضع الإلكترود. الصورة بتتخزن كبايتات وبتتعرض من /electrode-image/<id>."""
     id = db.Column(db.Integer, primary_key=True)
