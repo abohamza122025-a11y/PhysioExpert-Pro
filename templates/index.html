@@ -345,12 +345,13 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
 .pchip b{display:block;font:700 1.35rem/1.3 'Poppins','Cairo',sans-serif;margin-top:4px;unicode-bidi:plaintext;text-align:left}
 .pchip.teal{background:linear-gradient(150deg,#0b4f47,#0f9b8a)}.pchip.warn{background:linear-gradient(150deg,#7a4a0e,#c9852a)}
 /* parameter table: key left / explanation right */
-.mdl-es .mod-h b{font-size:1.5rem;font-weight:800;line-height:1.35}
+.mdl-es .mod-h b{color:var(--blue);font-size:1.5rem;font-weight:800;line-height:1.35}
 .mdl-us .mod-h b{font-size:1.35rem;font-weight:800}
 .ptable{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;margin:0 0 16px;direction:ltr}
-.ptable thead th{background:var(--navy);color:#fff;text-align:left;font:700 .8rem 'Poppins',sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:10px 18px}
+.ptable thead th{background:var(--tint);color:var(--muted);text-align:left;font:700 .8rem 'Poppins',sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:10px 18px}
 .ptable tbody th{width:34%;min-width:130px;text-align:left;background:#f7f9fe;color:var(--ink-2);font-weight:700;font-size:.96rem;padding:12px 18px;border-top:1px solid var(--line-2);vertical-align:top}
 .ptable tbody td{text-align:start;unicode-bidi:plaintext;padding:12px 20px;font-weight:600;font-size:1.02rem;color:var(--ink);border-top:1px solid var(--line-2)}
+.ptable.teal thead th{background:var(--teal-soft)}.ptable.warn thead th{background:var(--amber-soft)}
 .ptable.teal tbody th{background:#f3fbf9}.ptable.warn tbody th{background:#fffaf0}
 .ptable .note{background:#fff}
 .exname{direction:ltr;text-align:left;unicode-bidi:plaintext}
@@ -394,7 +395,7 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
 .excard:hover{box-shadow:0 14px 34px rgba(15,27,61,.11);border-color:#b9c9ee}
 .excard.noimg{grid-template-columns:200px minmax(0,1fr)}
 .exname-col{direction:ltr;text-align:left;padding:22px 22px;background:#fff;border-inline-end:1px solid var(--line-2);display:flex;flex-direction:column;gap:14px;align-items:flex-start}
-.exn{flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;display:grid;place-items:center;font:700 1.05rem 'Poppins',sans-serif;box-shadow:0 0 0 5px #e9f0ff}
+.exn{flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:#e9f0ff;color:var(--blue);display:grid;place-items:center;font:700 1.05rem 'Poppins',sans-serif;box-shadow:none}
 .exname{margin:0;font-size:1.3rem;font-weight:800;color:var(--ink);line-height:1.4;letter-spacing:-.01em;overflow-wrap:anywhere}
 .exname-col .exdose{margin:0}
 .exdose{display:inline-flex;align-items:flex-start;gap:8px;background:var(--teal-soft);color:#0b6f63;border:1px solid #c3e8e1;border-radius:12px;padding:6px 14px;font-weight:700;font-size:.9rem;line-height:1.55;text-align:left}
