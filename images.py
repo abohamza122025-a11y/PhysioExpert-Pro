@@ -32,7 +32,7 @@ from flask_mail import Message as MailMessage
 from clinical_rules import _norm_name
 from core import CLINICAL_MODELS, app, db
 import storage
-from models import ElectrodeImage, ExerciseImage, Protocol, admin_required
+from models import ElectrodeImage, ExerciseImage, Protocol, SiteSetting, admin_required
 from excel_io import exercises_to_rows
 
 
@@ -406,3 +406,51 @@ def admin_delete_exercise_image(image_id):
     storage.delete_key(key, app.logger)
     flash('Exercise image deleted.', 'warning')
     return _exercise_images_redirect()
+
+
+
+# ---------- مقاس وحيّز صور التمارين (من لوحة الأدمن) ----------
+EX_IMG_DEFAULTS = {'ex_img_col': 170, 'ex_img_scale': 100}
+EX_IMG_LIMITS = {'ex_img_col': (120, 560), 'ex_img_scale': (40, 100)}
+
+
+def _clamp_setting(key, raw):
+    lo, hi = EX_IMG_LIMITS[key]
+    try:
+        return max(lo, min(hi, int(float(raw))))
+    except (TypeError, ValueError):
+        return EX_IMG_DEFAULTS[key]
+
+
+def exercise_image_layout():
+    """القيم الحالية (مع الحدود) أو الافتراضي لو الجدول لسه مش موجود."""
+    vals = dict(EX_IMG_DEFAULTS)
+    try:
+        for row in db.session.query(SiteSetting).filter(SiteSetting.key.in_(list(EX_IMG_DEFAULTS))).all():
+            vals[row.key] = _clamp_setting(row.key, row.value)
+    except Exception:
+        db.session.rollback()
+    return vals
+
+
+@app.context_processor
+def inject_exercise_image_layout():
+    return {'ex_img': exercise_image_layout()}
+
+
+@app.route('/admin/exercise-images/layout', methods=['POST'], endpoint='admin_exercise_image_layout')
+@admin_required
+def admin_exercise_image_layout():
+    if request.form.get('reset'):
+        vals = dict(EX_IMG_DEFAULTS)
+    else:
+        vals = {k: _clamp_setting(k, request.form.get(k)) for k in EX_IMG_DEFAULTS}
+    for k, v in vals.items():
+        row = db.session.get(SiteSetting, k)
+        if row:
+            row.value = str(v)
+        else:
+            db.session.add(SiteSetting(key=k, value=str(v)))
+    db.session.commit()
+    flash('Exercise image layout saved.', 'success')
+    return redirect(url_for('admin_exercise_images'))

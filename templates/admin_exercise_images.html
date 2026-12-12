@@ -52,6 +52,44 @@
                 </form>
             </div>
 
+            {# ---------- layout (size / space) ---------- #}
+            <div class="card p-4 mb-4 border-start border-info border-5">
+                <h5 class="mb-1"><i class="fas fa-up-right-and-down-left-from-center me-2"></i> Image size &amp; space on the protocol page</h5>
+                <div class="text-muted small mb-3">Controls the image column next to each exercise. Applies to all protocols immediately.</div>
+                <form method="POST" action="{{ url_for('admin_exercise_image_layout') }}" class="row g-4 align-items-end">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">Image column width: <span id="vCol">{{ ex_img.ex_img_col }}</span>px</label>
+                        <input type="range" class="form-range" name="ex_img_col" id="rCol" min="120" max="560" step="10" value="{{ ex_img.ex_img_col }}">
+                        <div class="form-text">The space reserved for images (120-560px).</div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">Image size inside the column: <span id="vScale">{{ ex_img.ex_img_scale }}</span>%</label>
+                        <input type="range" class="form-range" name="ex_img_scale" id="rScale" min="40" max="100" step="5" value="{{ ex_img.ex_img_scale }}">
+                        <div class="form-text">Make images smaller than the column (40-100%).</div>
+                    </div>
+                    <div class="col-md-2 d-grid gap-2">
+                        <button class="btn btn-primary"><i class="fas fa-floppy-disk me-1"></i> Save</button>
+                        <button class="btn btn-outline-secondary btn-sm" name="reset" value="1">Reset</button>
+                    </div>
+                </form>
+                <div class="mt-3 d-flex" style="direction:ltr">
+                    <div class="border rounded-3 bg-white d-flex" style="width:100%;max-width:760px;height:150px;overflow:hidden">
+                        <div class="p-3 border-end" style="width:150px;font-weight:700">Exercise name</div>
+                        <div class="flex-grow-1 p-3 text-muted small">Instructions...</div>
+                        <div id="pvCol" class="d-flex align-items-center justify-content-center" style="background:#f6f8fd;width:{{ ex_img.ex_img_col }}px;border-left:1px solid #e5e9f0">
+                            <div id="pvImg" style="width:{{ ex_img.ex_img_scale }}%;aspect-ratio:3/2;background:#cfe0fb;border-radius:8px"></div>
+                        </div>
+                    </div>
+                </div>
+                <script>
+                (function(){var c=document.getElementById('rCol'),s=document.getElementById('rScale');
+                function u(){document.getElementById('vCol').textContent=c.value;document.getElementById('vScale').textContent=s.value;
+                document.getElementById('pvCol').style.width=Math.min(c.value,400)+'px';document.getElementById('pvImg').style.width=s.value+'%';}
+                c.addEventListener('input',u);s.addEventListener('input',u);})();
+                </script>
+            </div>
+
             {# ---------- coverage ---------- #}
             <div class="card p-4 mb-4">
                 {% set pct = (covered * 100 // total) if total else 0 %}

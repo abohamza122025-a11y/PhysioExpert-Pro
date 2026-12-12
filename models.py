@@ -224,6 +224,12 @@ class ElectrodeImage(db.Model):
 
 
 
+class SiteSetting(db.Model):
+    """إعدادات عامة بسيطة (مفتاح/قيمة) بيتحكم فيها الأدمن، زي مقاس صور التمارين."""
+    key = db.Column(db.String(80), primary_key=True)
+    value = db.Column(db.String(200), nullable=False, default='')
+
+
 class ExerciseImage(db.Model):
     """صورة/بطاقة لتمرين معيّن (بتتعدّل وتتبدّل من لوحة الأدمن في أي وقت). الصور بتتخزن في قاعدة البيانات."""
     id = db.Column(db.Integer, primary_key=True)

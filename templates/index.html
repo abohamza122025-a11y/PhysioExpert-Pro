@@ -6,7 +6,7 @@
 <title>Physio Expert Pro</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
+<style>:root{--ex-img-col:{{ ex_img.ex_img_col }}px;--ex-img-scale:{{ ex_img.ex_img_scale }}%}
 :root{
   --bg:#f3f5fa; --surface:#fff; --ink:#18213b; --muted:#667189; --line:#e2e7f1; --line-2:#eef1f7;
   --navy:#14214f; --navy-2:#2559c7; --blue:#2559c7; --blue-soft:#e4edfe;
@@ -442,7 +442,7 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
 .phase-head .cnt{font-size:.82rem;padding:3px 14px;color:var(--blue-deep);background:var(--tint);border-color:var(--bd)}
 /* exercise cards */
 .excards{display:flex;flex-direction:column;gap:16px;padding:22px;background:#f8faff}
-.excard{display:grid;grid-template-columns:200px minmax(0,1fr) 170px;direction:ltr;align-items:stretch;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(15,27,61,.04),0 8px 22px rgba(15,27,61,.05);transition:box-shadow .2s,border-color .2s}
+.excard{display:grid;grid-template-columns:200px minmax(0,1fr) var(--ex-img-col,170px);direction:ltr;align-items:stretch;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(15,27,61,.04),0 8px 22px rgba(15,27,61,.05);transition:box-shadow .2s,border-color .2s}
 .excard:hover{box-shadow:0 14px 34px rgba(15,27,61,.11);border-color:#b9c9ee}
 .excard.noimg{grid-template-columns:200px minmax(0,1fr)}
 .exname-col{direction:ltr;text-align:left;padding:22px 22px;background:#fff;border-inline-end:1px solid var(--line-2);display:flex;flex-direction:column;gap:14px;align-items:flex-start}
@@ -464,7 +464,7 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
 .excard .ins-steps li{counter-increment:st;display:flex;gap:12px;align-items:flex-start;padding:5px 0}
 .excard .ins-steps li::before{content:counter(st);flex:0 0 26px;height:26px;border-radius:50%;background:var(--tint);color:var(--blue);font:700 .8rem 'Poppins',sans-serif;display:grid;place-items:center;margin-top:4px}
 .exside{direction:ltr;background:#f6f8fd;border-inline-start:1px solid var(--line-2);padding:16px;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center}
-.excard .ex-thumb{width:100%;margin:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.excard .ex-thumb{width:var(--ex-img-scale,100%);margin:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff}
 @container det (max-width:640px){
   .excard,.excard.noimg{grid-template-columns:minmax(0,1fr)}
   .exname-col{border-inline-end:0;border-bottom:1px solid var(--line-2)}
