@@ -37,6 +37,18 @@ from ai import ai_retrieve_or_generate
 
 
 
+@app.route('/terms', endpoint='terms')
+def terms():
+    """صفحة الشروط والأحكام: عامة بدون تسجيل دخول، وصفحة GET بس فمفيش CSRF."""
+    return render_template('terms.html')
+
+
+@app.route('/privacy', endpoint='privacy')
+def privacy():
+    """صفحة سياسة الخصوصية: عامة بدون تسجيل دخول، وصفحة GET بس فمفيش CSRF."""
+    return render_template('privacy.html')
+
+
 @app.route('/', methods=['GET', 'POST'])
 def home():
     # الزائر غير المسجل يشوف صفحة الهبوط
