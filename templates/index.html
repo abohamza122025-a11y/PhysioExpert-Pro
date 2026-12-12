@@ -316,7 +316,8 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
 @media(min-width:1000px){
   .tabs{display:none!important}
   .pv3{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:'sum' 'det' 'pre';row-gap:36px;align-items:start}
-  .col-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+  .col-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:18px;align-items:start}
+  .col-sum>.sm-es{grid-row:span 2;align-self:stretch}
   .col-sum>.a-def,.col-sum>.a-ref{grid-area:auto}
   .col-sum>.col-title,.col-sum>.a-ref,.col-sum>.a-def{grid-column:1/-1}
   .col-sum>.card{margin-bottom:0}.col-sum>#sumNotes:empty{display:none}
@@ -386,6 +387,7 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
 .sm-ust{font:700 1rem 'Poppins',sans-serif;color:#0b6f63;margin-bottom:10px}
 .ptable.sm{margin-bottom:8px;font-size:.9rem}.ptable.sm thead{display:none}
 .ptable.sm tbody th{padding:8px 12px;font-size:.88rem;width:40%}.ptable.sm tbody td{padding:8px 12px;font-size:.92rem}
+.sm-note{direction:ltr;text-align:left;font-size:.9rem;color:var(--ink-2);margin:8px 0;line-height:1.7}
 .sm-more{display:inline-block;margin-top:4px;font-size:.84rem;font-weight:700;color:var(--blue);text-decoration:none}
 .pm-ex{list-style:none;margin:6px 0 0;padding:0 6px 0 0;display:flex;flex-direction:column;gap:2px;direction:ltr}
 .pm-ex li{display:flex;gap:8px;align-items:baseline;padding:5px 8px 5px 14px;font-size:.88rem;border-left:2px solid #d9e3fa;margin-left:16px}
@@ -757,7 +759,9 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
         <div class="card-b">
           {% set cur = result.estim_type|split_currents %}{% set curs = cur[0] %}
           <ol class="sm-cur">{% for c in curs %}{% if not loop.first %}<li class="sm-or" aria-hidden="true">{{ cur[1] }}</li>{% endif %}<li>{% if curs|length > 1 %}<span class="cur-n">{{ loop.index }}</span>{% endif %}<b dir="ltr">{{ c }}</b></li>{% endfor %}</ol>
-          {{ ptable(result.estim_params, '', 'placement', 4, 'sm') }}
+          {{ ptable(result.estim_params, '', 'placement', 8, 'sm') }}
+          {% set pls = place_of(result.estim_params)|trim %}{% if pls %}<div class="sm-note"><b>Electrode placement:</b> <span dir="auto">{{ pls }}</span></div>{% endif %}
+          {% if result.estim_role %}<div class="sm-note"><b>Goal:</b> <span dir="auto">{{ result.estim_role }}</span></div>{% endif %}
           <a class="sm-more" href="#" data-goto-sec=".mdl-es">التفاصيل الكاملة ←</a>
         </div>
       </div>
