@@ -369,6 +369,24 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
 .gl-ex{background:linear-gradient(135deg,#2f66cf,#5d8be3)}
 .gl-rev{margin:-8px 0 16px;color:#176b49;font-weight:700;font-size:.86rem}
 .mdl,.sec-band,.pane{scroll-margin-top:90px}
+.dx{display:flex;flex-direction:column;gap:2px;text-align:left}
+.dx-en{font:800 clamp(1.45rem,2.6vw,2rem)/1.3 'Poppins','Inter',sans-serif;letter-spacing:-.01em;color:var(--ink)}
+.dx-ar{font:600 clamp(1rem,1.7vw,1.2rem)/1.5 'Cairo',sans-serif;color:var(--muted)}
+.sum-mini .card-h i{color:#6b78d6}.sm-us .card-h i{color:var(--teal)}
+.sm-cur{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px;direction:ltr}
+.sm-cur li{display:flex;gap:10px;align-items:flex-start;font-size:.98rem;color:#3f4aa6}
+.sm-cur .cur-n{flex:0 0 26px;height:26px;font-size:.8rem;margin-top:0}
+.sm-cur .sm-or{margin-left:36px;font:700 .68rem 'Poppins',sans-serif;letter-spacing:.16em;color:#8a93c9}
+.sm-ust{font:700 1rem 'Poppins',sans-serif;color:#0b6f63;margin-bottom:10px}
+.ptable.sm{margin-bottom:8px;font-size:.9rem}.ptable.sm thead{display:none}
+.ptable.sm tbody th{padding:8px 12px;font-size:.88rem;width:40%}.ptable.sm tbody td{padding:8px 12px;font-size:.92rem}
+.sm-more{display:inline-block;margin-top:4px;font-size:.84rem;font-weight:700;color:var(--blue);text-decoration:none}
+.pm-ex{list-style:none;margin:6px 0 0;padding:0 6px 0 0;display:flex;flex-direction:column;gap:2px;direction:ltr}
+.pm-ex li{display:flex;gap:8px;align-items:baseline;padding:5px 8px 5px 14px;font-size:.88rem;border-left:2px solid #d9e3fa;margin-left:16px}
+.pm-en{flex:0 0 auto;color:var(--blue);font-weight:800;font-size:.78rem}
+.pm-nm{flex:1;font-weight:600;color:var(--ink)}
+.pm-ds{flex:0 0 auto;font-size:.74rem;color:var(--muted);background:var(--tint);border-radius:999px;padding:1px 9px;white-space:nowrap}
+@media(max-width:640px){.search input{font-size:.92rem;padding:10px 12px}.dx-en{font-size:1.4rem}}
 .phase-head{direction:ltr;text-align:left}
 @media(max-width:640px){.glance{grid-auto-flow:row;grid-template-columns:repeat(2,1fr)}.glance .gl{min-height:58px;padding:10px 12px;font-size:.86rem}}
 .mdl-us .mod-h b{font-size:1.35rem;font-weight:800}
@@ -545,14 +563,15 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
 {% macro es_icon() %}<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 2.6 5.6 13.3h5.3l-1 8.1 8.5-11.3h-5.4z" fill="currentColor" fill-opacity=".2"/><path d="M2.4 12h1.8M19.8 12h1.8" opacity=".55"/></svg>{% endmacro %}
 
 {# ---- parameter table: each parameter once ---- #}
-{% macro ptable(s, tone='', skip='') %}
+{% macro ptable(s, tone='', skip='', limit=0, cls='') %}
   {%- set items = s|param_items -%}
-  {%- set seen = namespace(keys='|') -%}
+  {%- set seen = namespace(keys='|', n=0) -%}
   {%- if items -%}
-  <table class="ptable {{ tone }}" dir="ltr"><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody>
+  <table class="ptable {{ tone }} {{ cls }}" dir="ltr"><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody>
     {%- for k, v in items -%}
       {%- set kl = (k|lower|replace('_',' ')|trim) -%}
-      {%- if not (skip and k and skip in kl) and ((kl == '') or (('|' ~ kl ~ '|') not in seen.keys)) -%}
+      {%- if not (skip and k and skip in kl) and ((kl == '') or (('|' ~ kl ~ '|') not in seen.keys)) and (not limit or seen.n < limit) -%}
+        {%- set seen.n = seen.n + 1 -%}
         {%- if kl -%}{%- set seen.keys = seen.keys ~ kl ~ '|' -%}{%- endif -%}
         {%- if k -%}<tr><th scope="row" dir="auto">{{ k|replace('_',' ') }}</th><td dir="auto">{{ v }}</td></tr>
         {%- else -%}<tr><td colspan="2" class="note" dir="auto">{{ v }}</td></tr>{%- endif -%}
@@ -670,7 +689,10 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
             <span class="badge b-gold no-print"><i class="fas fa-clock"></i> {{ 'اشتراك' if current_user.is_paid else 'فترة تجريبية' }} &middot; {{ days_left }} يوم متبقٍ</span>
           {% endif %}
         </div>
-        <h2 dir="auto">{{ display_title or result.disease_name }}</h2>
+        {% set dx = (display_title or result.disease_name or '')|string %}
+        {% if ' (' in dx and dx.endswith(')') %}
+        <h2 class="dx" dir="ltr"><span class="dx-en">{{ dx.split(' (', 1)[0] }}</span><span class="dx-ar" dir="rtl">{{ dx.split(' (', 1)[1][:-1] }}</span></h2>
+        {% else %}<h2 class="dx" dir="auto"><span class="dx-en">{{ dx }}</span></h2>{% endif %}
         <div class="meta" id="peMeta"></div>
       </div>
       <div class="no-print">
@@ -699,6 +721,7 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
   <div class="glance" id="glance">
     {% if show_estim %}<button type="button" class="gl" data-jump="es"><span class="gl-ic gl-es">{{ es_icon() }}</span><span>Electrotherapy</span></button>{% endif %}
     {% if show_us %}<button type="button" class="gl" data-jump="us"{% if us_warn %} data-tone="amber"{% endif %}><span class="gl-ic gl-us"><i class="fas fa-wave-square"></i></span><span>Ultrasound{% if us_warn %} · caution{% endif %}</span></button>{% endif %}
+    <button type="button" class="gl" id="glEx" data-jump="ex"><span class="gl-ic gl-ex"><i class="fas fa-person-running"></i></span><span>Exercises</span></button>
     <button type="button" class="gl" id="glPre" data-jump="notes" hidden><span class="gl-ic gl-pre"><i class="fas fa-triangle-exclamation"></i></span><span id="glPreT">Precautions</span></button>
   </div>
   {% if result.reviewed %}<div class="gl-rev"><i class="fas fa-circle-check"></i> تمت المراجعة</div>{% endif %}
@@ -722,9 +745,30 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
           <button type="button" class="more no-print" id="peMore" hidden>عرض المزيد</button>
         </div>
       </div>
+      {% if show_estim %}
+      <div class="card sum-mini sm-es">
+        <div class="card-h"><i class="fas fa-bolt"></i> العلاج الكهربي (مختصر)</div>
+        <div class="card-b">
+          {% set cur = result.estim_type|split_currents %}{% set curs = cur[0] %}
+          <ol class="sm-cur">{% for c in curs %}{% if not loop.first %}<li class="sm-or" aria-hidden="true">{{ cur[1] }}</li>{% endif %}<li>{% if curs|length > 1 %}<span class="cur-n">{{ loop.index }}</span>{% endif %}<b dir="ltr">{{ c }}</b></li>{% endfor %}</ol>
+          {{ ptable(result.estim_params, '', 'placement', 4, 'sm') }}
+          <a class="sm-more" href="#" data-goto-sec=".mdl-es">التفاصيل الكاملة ←</a>
+        </div>
+      </div>
+      {% endif %}
+      {% if show_us %}
+      <div class="card sum-mini sm-us">
+        <div class="card-h"><i class="fas fa-wave-square"></i> الموجات فوق الصوتية (مختصر)</div>
+        <div class="card-b">
+          <div class="sm-ust" dir="ltr">{{ us_label }}</div>
+          {{ ptable(result.us_params, 'warn' if us_warn else 'teal', '', 4, 'sm') }}
+          <a class="sm-more" href="#" data-goto-sec=".mdl-us">التفاصيل الكاملة ←</a>
+        </div>
+      </div>
+      {% endif %}
       <div id="sumNotes"></div>
       <div class="card" id="phaseMapCard" hidden>
-        <div class="card-h"><i class="fas fa-route"></i> مراحل البرنامج</div>
+        <div class="card-h"><i class="fas fa-person-running"></i> التمارين (مختصر)</div>
         <div class="card-b"><ol class="pmap" id="phaseMap"></ol></div>
       </div>
       {% if result.source_ref or result.sources %}
@@ -1063,7 +1107,15 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
         var tabs = $('.tabs'); if (tabs && getComputedStyle(tabs).display !== 'none') show('detail');
         setTimeout(function () { var tg = $('#ph-' + (pi + 1)); if (tg) tg.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
       });
-      li.appendChild(bt); pm.appendChild(li);
+      li.appendChild(bt);
+      var exl = el('ol', 'pm-ex');
+      p.items.forEach(function (it, ii) {
+        var r = el('li'); r.appendChild(el('span', 'pm-en', String(ii + 1)));
+        var nm2 = el('span', 'pm-nm', it.name); nm2.dir = 'ltr'; r.appendChild(nm2);
+        if (it.dose) { var ds = el('span', 'pm-ds', String(it.dose).replace(/\s+/g, ' ').slice(0, 40)); ds.dir = 'ltr'; r.appendChild(ds); }
+        exl.appendChild(r);
+      });
+      li.appendChild(exl); pm.appendChild(li);
     });
     if (pmc) pmc.hidden = false;
   }
@@ -1179,6 +1231,16 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
     var hasRed = outN.querySelector('.c-red'), hasAmb = outN.querySelector('.c-amber');
     if (hasRed || hasAmb) { if (!hasRed) glPre.setAttribute('data-tone', 'amber'); var gt = $('#glPreT'); if (gt) gt.textContent = hasRed ? 'Contraindications / red flags' : 'Precautions'; glPre.hidden = false; }
   }
+  $$('[data-goto-sec]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var tabs = $('.tabs'), tb = $('.tab-btn[data-tab="detail"]');
+      if (tabs && tb && getComputedStyle(tabs).display !== 'none') tb.click();
+      setTimeout(function () { var t = $(a.getAttribute('data-goto-sec')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
+    });
+  });
+  var qi = $('#q');
+  if (qi && window.matchMedia('(max-width:640px)').matches) qi.placeholder = 'مثال: خشونة الركبة، السكتة الدماغية';
   /* clickable column titles */
   $$('.col-title').forEach(function (h) {
     h.setAttribute('role', 'button'); h.tabIndex = 0;
@@ -1187,6 +1249,7 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
     h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
   /* striped cards + jump to section */
+  var glExB = $('#glEx'); if (glExB && !$('#exDetail .phase')) glExB.hidden = true;
   var gls = $$('#glance .gl').filter(function (g) { return !g.hidden; });
   gls.forEach(function (g, i) { g.classList.toggle('alt', i % 2 === 1); });
   var JUMP = { es: ['detail', '.mdl-es'], us: ['detail', '.mdl-us'], ex: ['detail', '.sec-band'], notes: ['notes', '#pane-notes'] };
