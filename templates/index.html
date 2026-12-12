@@ -315,7 +315,13 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
 .col-title.t-navy i{background:#6b78d6}.col-title.t-red i{background:var(--red)}
 @media(min-width:1000px){
   .tabs{display:none!important}
-  .pv3{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.9fr);grid-template-areas:'sum det' 'pre pre';column-gap:36px;row-gap:12px;align-items:start}
+  .pv3{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:'sum' 'det' 'pre';row-gap:36px;align-items:start}
+  .col-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+  .col-sum>.a-def,.col-sum>.a-ref{grid-area:auto}
+  .col-sum>.col-title,.col-sum>.a-ref,.col-sum>.a-def{grid-column:1/-1}
+  .col-sum>.card{margin-bottom:0}.col-sum>#sumNotes:empty{display:none}
+  .col-sum>#sumNotes{grid-column:1/-1}
+  .col-sum .col-title{margin-bottom:0}
   .col-sum{grid-area:sum}.col-det{grid-area:det}.col-pre{grid-area:pre;margin-top:16px;padding-top:28px;border-top:2px dashed var(--bd)}
   .pv3>.pane[hidden]{display:block}
   body.has-tabs{padding-bottom:0}
