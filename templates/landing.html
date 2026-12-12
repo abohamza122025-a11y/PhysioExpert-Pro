@@ -5,30 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Physio Expert Pro | بروتوكولات العلاج الطبيعي في ثوانٍ</title>
 <meta name="description" content="ابحث باسم الحالة أو التشخيص واحصل على برنامج علاج طبيعي متكامل. مخصص لأخصائيي وطلبة العلاج الطبيعي. جرّب مجانًا.">
-{# ===== Open Graph + Twitter Card: شكل اللينك لما يتشارك على واتساب أو فيسبوك ===== #}
-<!-- TODO: استبدل https://TODO-DOMAIN.example بالدومين النهائي (في og:url و og:image و twitter:image) -->
-<meta property="og:type" content="website">
-<meta property="og:locale" content="ar_EG">
-<meta property="og:site_name" content="Physio Expert Pro">
-<meta property="og:title" content="Physio Expert Pro | بروتوكولات العلاج الطبيعي في ثوانٍ">
-<meta property="og:description" content="ابحث باسم الحالة أو التشخيص واحصل على برنامج علاج طبيعي متكامل. مخصص لأخصائيي وطلبة العلاج الطبيعي. جرّب مجانًا.">
-<meta property="og:url" content="https://TODO-DOMAIN.example/">
-<meta property="og:image" content="https://TODO-DOMAIN.example{{ url_for('static', filename='og-image.png') }}">
-<meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Physio Expert Pro — بروتوكولات العلاج الطبيعي في ثوانٍ">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Physio Expert Pro | بروتوكولات العلاج الطبيعي في ثوانٍ">
-<meta name="twitter:description" content="ابحث باسم الحالة أو التشخيص واحصل على برنامج علاج طبيعي متكامل. مخصص لأخصائيي وطلبة العلاج الطبيعي. جرّب مجانًا.">
-<meta name="twitter:image" content="https://TODO-DOMAIN.example{{ url_for('static', filename='og-image.png') }}">
-<meta name="twitter:image:alt" content="Physio Expert Pro — بروتوكولات العلاج الطبيعي في ثوانٍ">
-{# ===== الأيقونات (favicon) ===== #}
-<link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
-<link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='favicon-192.png') }}">
-<link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
-<link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}">
-<meta name="theme-color" content="#14214f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -67,14 +43,6 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .hero .note{font-size:.95rem;opacity:.9}
 .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 .chips span{background:rgba(255,255,255,.18);padding:4px 16px;border-radius:999px;font-size:.9rem;direction:ltr}
-
-/* قسم المصداقية: مخفي افتراضيًا (hidden) لحد ما المحتوى الحقيقي يتكتب */
-.cred{padding:56px 0 8px}
-.cred-card{max-width:820px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 28px;box-shadow:0 10px 26px rgba(37,89,199,.08)}
-.cred-card h2{font-size:1.1rem;font-weight:800;text-align:start;margin-bottom:10px}
-.cred-card p{color:var(--muted);font-size:.97rem;margin-bottom:8px}
-.cred-card p:last-child{margin-bottom:0}
-@media(max-width:640px){.cred{padding:40px 0 8px}.cred-card{padding:20px 18px}}
 
 /* sections */
 section{padding:72px 0}
@@ -202,26 +170,6 @@ footer a:hover{color:var(--blue)}
     <div class="chips"><span>ACL</span><span>Stroke</span><span>Low Back Pain</span><span>Rotator Cuff</span><span>Knee OA</span></div>
   </div>
 </header>
-
-{# ===== قسم المصداقية: TODO — فعّله بعد ما تكتب مين ألّف البروتوكولات وعلى أي مراجع ===== #}
-<!--
-  TODO (لازم قبل النشر):
-  1) اكتب في أول باراجراف مين ألّف البروتوكولات: اسمك أو اسم الفريق، والتخصص، وسنوات الخبرة لو تحب.
-  2) اكتب في الباراجراف التاني المراجع اللي البروتوكولات مبنية عليها، بالاسم والسنة
-     (مثال: دليل إكلينيكي معيّن، كتاب مرجعي، بروتوكولات جهة معروفة، مراجعة منهجية).
-  3) متكتبش أسماء أو شهادات أو مراجع مش حقيقية.
-  4) عشان تشغّل القسم: شيل كلمة hidden من السطر اللي تحت (section id="credibility")،
-     واستبدل النص المؤقت بين الأقواس المربعة، وبعدين امسح الكومنت ده.
--->
-<section id="credibility" class="cred" hidden>
-  <div class="wrap">
-    <div class="cred-card">
-      <h2>مين كتب البروتوكولات؟</h2>
-      <p>[اكتب هنا: مين ألّف البروتوكولات — الاسم أو الفريق، والتخصص، والخبرة]</p>
-      <p>[اكتب هنا: المراجع اللي البروتوكولات مبنية عليها — بالاسم والسنة]</p>
-    </div>
-  </div>
-</section>
 
 <section id="how">
   <div class="wrap">
@@ -423,7 +371,7 @@ tr.phase-row .pg{display:block;color:var(--muted);font-weight:500;font-size:.8re
 .kv-row{display:grid;grid-template-columns:minmax(100px,36%) 1fr;border-bottom:1px solid var(--line-2)}
 .kv-row:last-child{border-bottom:0}
 .kv .k{background:#f6f8fc;color:#52607b;font-weight:700;font-size:.82rem;padding:8px 12px;text-transform:capitalize}
-.kv .v{padding:8px 12px;font-weight:600;color:#1f2a44;font-size:.88rem;overflow-wrap:break-word;word-break:normal}
+.kv .v{padding:8px 12px;font-weight:600;color:#1f2a44;font-size:.88rem;word-break:break-word}
 .kv .note{grid-column:1/-1;padding:8px 12px;font-size:.85rem;color:#4b5873;background:#fcfdff}
 .kv.teal .k{background:#eefaf7;color:#0b7c6e}
 .kv.warn .k{background:var(--amber-soft);color:var(--amber)}
@@ -489,7 +437,6 @@ footer .dis{color:var(--red);font-weight:800}
   .t-full{display:none}
   .t-short{display:inline}
   .tab-btn.active{box-shadow:none}
-  .kpis{grid-template-columns:1fr}
 }
 @media(max-width:640px){
   .wrap{padding:0 12px}
@@ -509,6 +456,7 @@ footer .dis{color:var(--red);font-weight:800}
   .ins-row{grid-template-columns:1fr;gap:3px}
   .ins-lbl{justify-self:start}
   table.pe thead th.hd-dose{display:none}
+  .kpis{grid-template-columns:repeat(2,1fr)}
   .kpi{padding:11px;gap:9px}
   .kpi .ic{width:36px;height:36px}
   .grid-2{grid-template-columns:1fr}
@@ -539,7 +487,7 @@ footer .dis{color:var(--red);font-weight:800}
 .kpi{border:1.5px solid var(--bd);border-radius:16px;background:linear-gradient(180deg,#f2f6ff,#fff);box-shadow:0 6px 18px rgba(37,89,199,.07);align-items:flex-start}
 .kpi&gt;div:last-child{min-width:0;flex:1}
 .kpi small{color:#5c6c92}
-.kpi b{font-size:.98rem;unicode-bidi:plaintext;text-align:start;overflow-wrap:break-word;word-break:normal;color:var(--navy)}
+.kpi b{font-size:.98rem;unicode-bidi:plaintext;text-align:start;overflow-wrap:anywhere;color:var(--navy)}
 .kpi .ic-blue+div b,.kpi .ic-teal+div b{color:var(--blue)}
 /* modality cards: band + type line + params */
 .mod{padding:0;margin:14px;border:1.5px solid var(--bd);border-radius:16px;overflow:hidden;background:#fff;border-bottom:1.5px solid var(--bd)}
@@ -553,7 +501,7 @@ footer .dis{color:var(--red);font-weight:800}
 .mod&gt;*:not(.mod-band){margin-inline:14px}
 .mod&gt;*:last-child{margin-bottom:14px}
 .mod-h{margin-top:12px;margin-bottom:12px;padding:9px 12px;border:1.5px solid #cfdcff;border-inline-start:5px solid var(--blue);border-radius:12px;background:linear-gradient(90deg,#e4edfe,#fff)}
-.mod-h b{font-size:1.04rem;font-weight:800;color:var(--blue);unicode-bidi:plaintext;text-align:start;overflow-wrap:break-word;word-break:normal}
+.mod-h b{font-size:1.04rem;font-weight:800;color:var(--blue);unicode-bidi:plaintext;text-align:start;overflow-wrap:anywhere}
 .mod-h small{color:#5c6c92}
 .mod-us .mod-h,.mod-us-card .mod-h{border-color:#bfe7de;border-inline-start-color:#0f9b8a;background:linear-gradient(90deg,#e6f6f3,#fff)}
 .mod-us .mod-h b,.mod-us-card .mod-h b{color:#0b7c6e}
@@ -577,7 +525,7 @@ table.pe td.name strong{font-size:1.04rem;color:var(--navy)}
 .exbody{direction:rtl;padding:16px 18px 14px}
 .extop{display:flex;align-items:center;gap:12px}
 .exn{flex:0 0 34px;height:34px;border-radius:11px;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:800;font-size:.9rem}
-.exname{margin:0;font-size:1.25rem;font-weight:800;color:var(--navy);line-height:1.4;overflow-wrap:break-word;word-break:normal}
+.exname{margin:0;font-size:1.25rem;font-weight:800;color:var(--navy);line-height:1.4;overflow-wrap:anywhere}
 .exdose{display:inline-flex;align-items:center;gap:8px;margin:10px 0 6px;background:#e6f6f3;color:#0b7c6e;border:1px solid #c6ebe5;border-radius:999px;padding:3px 14px;font-weight:700;font-size:.86rem}
 .exside{direction:ltr;background:linear-gradient(160deg,#dfe9ff,#f4f8ff);border-inline-start:1.5px solid var(--bd);padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center}
 .excard .ex-thumb{width:100%;margin:0}
