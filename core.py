@@ -243,6 +243,35 @@ def split_list_filter(s):
     if not s: return []
     return [item.strip() for item in s.split(',')]
 
+@app.template_filter('split_currents')
+def split_currents_filter(s):
+    """يقسّم اسم التيار الكهربي لأكتر من تيار: (القائمة, 'OR'|'AND').
+    الفاصل + أو & أو and = AND ، أما الفاصلة/؛/سطر جديد/or = OR. الفواصل داخل الأقواس مش بتقسّم."""
+    text = str(s or '').strip()
+    if not text:
+        return ([], 'OR')
+    parts, buf, depth, and_seen = [], '', 0, False
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch in '([':
+            depth += 1
+        elif ch in ')]':
+            depth = max(0, depth - 1)
+        if depth == 0:
+            rest = text[i:]
+            m = re.match(r'\s*(?:\+|&)\s*', rest) or re.match(r'\s+and\s+(?=[A-Z])', rest)
+            if m:
+                and_seen = True
+                parts.append(buf); buf = ''; i += m.end(); continue
+            m = re.match(r'(?:\s*[;\n\r]\s*)|(?:,\s+(?=[A-Z0-9]))|(?:\s+or\s+(?=[A-Z]))', rest)
+            if m:
+                parts.append(buf); buf = ''; i += m.end(); continue
+        buf += ch
+        i += 1
+    parts.append(buf)
+    items = [x.strip(' ,;') for x in parts if x.strip(' ,;')]
+    return (items or [text], 'AND' if and_seen else 'OR')
 
 
 @app.template_filter('param_items')
