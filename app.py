@@ -139,6 +139,8 @@ from images import (  # noqa: F401
     admin_delete_electrode_image,
     admin_delete_exercise_image,
     admin_exercise_images,
+    admin_bulk_exercise_images,
+    _render_admin_images,
     admin_toggle_reviewed,
     admin_update_exercise_image,
     collect_exercise_names,

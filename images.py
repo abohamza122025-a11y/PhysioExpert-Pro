@@ -31,6 +31,7 @@ from flask_mail import Message as MailMessage
 
 from clinical_rules import _norm_name
 from core import CLINICAL_MODELS, app, db
+from image_match import aliases_for, clean_label_from_filename, split_aliases
 import storage
 from models import ElectrodeImage, ExerciseImage, Protocol, SiteSetting, admin_required
 from excel_io import exercises_to_rows
@@ -248,7 +249,7 @@ def collect_exercise_names():
 
 def _image_keys(label, aliases):
     keys = {ex_key(label)}
-    keys |= {ex_key(a) for a in (aliases or '').split(',') if a.strip()}
+    keys |= {ex_key(a) for a in split_aliases(aliases)}
     keys.discard('')
     return keys
 
@@ -297,12 +298,8 @@ def _exercise_images_redirect():
 
 
 
-@app.route('/admin/exercise-images')
-@admin_required
-def admin_exercise_images():
-    q = (request.args.get('q') or '').strip()
+def _render_admin_images(q='', prefill='', report=None):
     qk = q.casefold()
-    prefill = (request.args.get('exercise') or '').strip()[:250]
     rows = (ExerciseImage.query.with_entities(ExerciseImage.id, ExerciseImage.exercise_label, ExerciseImage.aliases,
             ExerciseImage.caption, ExerciseImage.sort_order, ExerciseImage.size_kb, ExerciseImage.updated_at)
             .order_by(ExerciseImage.exercise_label, ExerciseImage.sort_order, ExerciseImage.id).all())
@@ -319,8 +316,105 @@ def admin_exercise_images():
     covered = sum(1 for k in names if k in have)
     missing = [m for m in missing_all if not qk or qk in m[0].casefold()]
     return render_template('admin_exercise_images.html', images=images, missing=missing[:400], missing_total=len(missing_all),
-                           total=len(names), covered=covered, prefill=prefill, q=q,
+                           total=len(names), covered=covered, prefill=prefill, q=q, report=report,
                            exercise_names=sorted({v[0] for v in names.values()}, key=str.lower))
+
+
+@app.route('/admin/exercise-images')
+@admin_required
+def admin_exercise_images():
+    return _render_admin_images((request.args.get('q') or '').strip(), (request.args.get('exercise') or '').strip()[:250])
+
+
+class _ZipMember:
+    """ملف من جوه الـ ZIP بنفس شكل الـ upload اللي process_exercise_image بتتوقعه."""
+    def __init__(self, filename, raw):
+        self.filename = filename
+        self.stream = BytesIO(raw)
+
+
+BULK_MAX_FILES = 150
+BULK_MAX_MEMBER = 8 * 1024 * 1024
+BULK_MAX_TOTAL = 200 * 1024 * 1024
+_IMG_EXT = ('.jpg', '.jpeg', '.png', '.webp')
+
+
+@app.route('/admin/exercise-images/bulk', methods=['POST'], endpoint='admin_bulk_exercise_images')
+@admin_required
+def admin_bulk_exercise_images():
+    """رفع ZIP صور تمارين: اسم كل ملف = اسم التمرين، والربط بالتمارين الموجودة تلقائي. preview = معاينة بدون حفظ."""
+    import zipfile
+    up = request.files.get('archive')
+    preview = bool(request.form.get('preview'))
+    if not up or not up.filename or not up.filename.lower().endswith('.zip'):
+        flash('Choose a .zip file of exercise images.', 'danger')
+        return redirect(url_for('admin_exercise_images'))
+    try:
+        zf = zipfile.ZipFile(up.stream)
+    except zipfile.BadZipFile:
+        flash('This is not a valid ZIP file.', 'danger')
+        return redirect(url_for('admin_exercise_images'))
+    members = [m for m in zf.infolist()
+               if not m.is_dir() and m.filename.lower().endswith(_IMG_EXT)
+               and '__macosx' not in m.filename.lower() and not m.filename.rsplit('/', 1)[-1].startswith('.')]
+    if not members:
+        flash('No images (jpg/png/webp) found inside the ZIP.', 'danger')
+        return redirect(url_for('admin_exercise_images'))
+    if len(members) > BULK_MAX_FILES or sum(m.file_size for m in members) > BULK_MAX_TOTAL:
+        flash(f'ZIP too large: up to {BULK_MAX_FILES} images / {BULK_MAX_TOTAL // 1024 // 1024} MB uncompressed.', 'danger')
+        return redirect(url_for('admin_exercise_images'))
+    names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
+    existing = {(r.exercise_key, r.size_kb) for r in db.session.query(ExerciseImage.exercise_key, ExerciseImage.size_kb).all()}
+    report, created = [], []
+    added = skipped = failed = 0
+    for m in sorted(members, key=lambda x: x.filename.lower()):
+        fname = m.filename.rsplit('/', 1)[-1]
+        label = clean_label_from_filename(fname)
+        row_info = dict(file=fname, label=label, aliases=[], status='', note='')
+        if not label:
+            row_info.update(status='error', note='empty name'); failed += 1; report.append(row_info); continue
+        if m.file_size > BULK_MAX_MEMBER:
+            row_info.update(status='error', note='over 8 MB'); failed += 1; report.append(row_info); continue
+        try:
+            raw, mime = process_exercise_image(_ZipMember(fname, zf.read(m)))
+        except ValueError as exc:
+            row_info.update(status='error', note=str(exc)); failed += 1; report.append(row_info); continue
+        key = ex_key(label)
+        size_kb = max(1, len(raw) // 1024)
+        al = [a for a in aliases_for(label, names) if ex_key(a) != key]
+        row_info['aliases'] = al
+        if (key, size_kb) in existing:
+            row_info.update(status='skipped', note='already uploaded'); skipped += 1; report.append(row_info); continue
+        if preview:
+            row_info.update(status='preview'); report.append(row_info); continue
+        try:
+            base = db.session.query(func.count(ExerciseImage.id)).filter(ExerciseImage.exercise_key == key).scalar() or 0
+            row = ExerciseImage(exercise_key=key, exercise_label=label, aliases=' | '.join(al)[:2000] if al else '',
+                                caption='', sort_order=base, mime=mime, data=b"", size_kb=size_kb)
+            storage.store_new(row, raw, mime, 'exercise', created)
+            db.session.add(row)
+            db.session.flush()
+            existing.add((key, size_kb))
+            row_info.update(status='added'); added += 1
+        except Exception:
+            db.session.rollback()
+            _discard_uploaded(created); created.clear()
+            app.logger.exception("Bulk exercise image failed: %s", fname)
+            row_info.update(status='error', note='could not save'); failed += 1
+        report.append(row_info)
+    if not preview:
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback(); _discard_uploaded(created)
+            app.logger.exception("Bulk exercise image commit failed")
+            flash('Unable to save the images.', 'danger')
+            return redirect(url_for('admin_exercise_images'))
+    if preview:
+        flash(f'Preview only - nothing saved. {len(report)} files checked.', 'info')
+    else:
+        flash(f'Bulk upload done: {added} added, {skipped} skipped, {failed} failed.', 'success' if not failed else 'warning')
+    return _render_admin_images(report=report)
 
 
 
@@ -328,7 +422,7 @@ def admin_exercise_images():
 @admin_required
 def admin_add_exercise_image():
     label = (request.form.get('exercise') or '').strip()[:250]
-    aliases = (request.form.get('aliases') or '').strip()[:500]
+    aliases = (request.form.get('aliases') or '').strip()[:2000]
     caption = (request.form.get('caption') or '').strip()[:250]
     files = [f for f in request.files.getlist('image') if f and f.filename][:6]
     if not label or not files:
@@ -368,7 +462,7 @@ def admin_update_exercise_image(image_id):
     try:
         img.exercise_label = label
         img.exercise_key = ex_key(label)
-        img.aliases = (request.form.get('aliases') or '').strip()[:500]
+        img.aliases = (request.form.get('aliases') or '').strip()[:2000]
         img.caption = (request.form.get('caption') or '').strip()[:250]
         try:
             img.sort_order = int(request.form.get('sort_order') or 0)

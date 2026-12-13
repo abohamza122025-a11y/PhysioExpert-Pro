@@ -1,0 +1,95 @@
+"""رفع ZIP جماعي لصور التمارين + المطابقة التلقائية مع أسماء التمارين."""
+import io
+import zipfile
+
+from PIL import Image
+
+from conftest import csrf_token, login
+from image_match import aliases_for, clean_label_from_filename, same_exercise, split_aliases
+
+
+def _jpg(color=(200, 30, 30)):
+    b = io.BytesIO()
+    Image.new("RGB", (64, 48), color).save(b, "JPEG")
+    return b.getvalue()
+
+
+def _zip(files):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        for n, data in files.items():
+            z.writestr(n, data)
+    b.seek(0)
+    return b
+
+
+def _admin(make_user, client):
+    make_user(email="admin@example.com", is_admin=True)
+    login(client, email="admin@example.com")
+
+
+def test_matching_rules():
+    assert same_exercise("Pelvic Tilt", "Pelvic Tilts")
+    assert same_exercise("Bridge", "Bridging")
+    assert same_exercise("Sit to Stand", "Sit-to-Stand Transfers")
+    assert same_exercise("Agility Drills (Cone Drills)", "Agility Drills")
+    assert not same_exercise("Knee Extension", "Passive Knee Extension")
+    assert not same_exercise("Knee Flexion", "Knee Extension")
+    assert not same_exercise("Squats", "Wall Squats")
+    assert aliases_for("Lunges", ["Lunges (Forward/Reverse)", "Wall Squats"]) == ["Lunges (Forward/Reverse)"]
+
+
+def test_filename_and_alias_helpers():
+    assert clean_label_from_filename("folder/Knee Extension__2.JPG") == "Knee Extension"
+    assert split_aliases("A (x, y) | B") == ["A (x, y)", "B"]
+    assert split_aliases("A, B") == ["A", "B"]
+
+
+def _protocol(ctx):
+    html = ("<h4>Phase 1</h4><ul><li><b>Pelvic Tilts</b><span>x</span><i>10</i></li>"
+            "<li><b>Agility Drills (e.g., Shuttle Runs, Cone Drills)</b><span>y</span><i>5</i></li></ul>")
+    ctx.db.session.add(ctx.Protocol(disease_name="Bulk Test", keywords="bulk test", exercises_list=html))
+    ctx.db.session.commit()
+
+
+def test_preview_saves_nothing_then_apply_links_aliases(client, make_user, ctx):
+    from models import ExerciseImage
+    _admin(make_user, client)
+    _protocol(ctx)
+    tok = csrf_token(client)
+    files = {"site images/pelvic tilt.jpg": _jpg(), "site images/agility drills.jpg": _jpg((5, 5, 200)), "readme.txt": b"x"}
+    r = client.post("/admin/exercise-images/bulk", data={"csrf_token": tok, "preview": "1", "archive": (_zip(files), "x.zip")},
+                    content_type="multipart/form-data")
+    assert r.status_code == 200 and b"preview" in r.data
+    assert ctx.db.session.query(ExerciseImage).count() == 0
+    r = client.post("/admin/exercise-images/bulk", data={"csrf_token": tok, "archive": (_zip(files), "x.zip")},
+                    content_type="multipart/form-data")
+    assert r.status_code == 200
+    rows = {x.exercise_label: x for x in ctx.db.session.query(ExerciseImage).all()}
+    assert set(rows) == {"pelvic tilt", "agility drills"}
+    assert "Pelvic Tilts" in rows["pelvic tilt"].aliases
+    assert "Shuttle Runs, Cone Drills" in rows["agility drills"].aliases      # اسم فيه فاصلة يتحفظ كامل
+    # رفع نفس الـ ZIP تاني ما يكرّرش الصور
+    client.post("/admin/exercise-images/bulk", data={"csrf_token": tok, "archive": (_zip(files), "x.zip")}, content_type="multipart/form-data")
+    assert ctx.db.session.query(ExerciseImage).count() == 2
+
+
+def test_images_show_on_protocol_via_alias(client, make_user, ctx):
+    from images import exercise_images_for
+    _admin(make_user, client)
+    _protocol(ctx)
+    client.post("/admin/exercise-images/bulk", data={"csrf_token": csrf_token(client), "archive": (_zip({"pelvic tilt.jpg": _jpg()}), "x.zip")},
+                content_type="multipart/form-data")
+    prot = ctx.db.session.query(ctx.Protocol).filter_by(disease_name="Bulk Test").one()
+    from core import app
+    with app.test_request_context():
+        assert "pelvic tilts" in exercise_images_for(prot)
+
+
+def test_bulk_rejects_non_admin_and_bad_zip(client, make_user, ctx):
+    make_user(); login(client)
+    r = client.post("/admin/exercise-images/bulk", data={"csrf_token": csrf_token(client), "archive": (_zip({"a.jpg": _jpg()}), "x.zip")},
+                    content_type="multipart/form-data")
+    assert r.status_code == 302
+    from models import ExerciseImage
+    assert ctx.db.session.query(ExerciseImage).count() == 0

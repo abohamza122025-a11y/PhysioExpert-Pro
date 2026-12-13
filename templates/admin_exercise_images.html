@@ -100,6 +100,27 @@
                 <div class="progress" style="height:10px"><div class="progress-bar" style="width: {{ pct }}%"></div></div>
             </div>
 
+            {# ---------- bulk zip ---------- #}
+            <div class="card p-4 mb-4 border-start border-success border-5" id="bulk">
+                <h5 class="mb-1"><i class="fas fa-file-zipper me-2"></i> Bulk upload (ZIP)</h5>
+                <div class="text-muted small mb-3">Each file name = the exercise name (e.g. <code>Knee Extension.jpg</code>). Images are matched automatically to the exercises in your protocols. Use <code>Name__2.jpg</code> for extra images of the same exercise.</div>
+                <form method="POST" action="{{ url_for('admin_bulk_exercise_images') }}" enctype="multipart/form-data" class="row g-3 align-items-end">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="col-md-6"><input type="file" name="archive" accept=".zip" class="form-control" required></div>
+                    <div class="col-md-3"><div class="form-check"><input class="form-check-input" type="checkbox" name="preview" value="1" id="bkPrev" checked><label class="form-check-label" for="bkPrev">Preview only (don't save)</label></div></div>
+                    <div class="col-md-3 d-grid"><button class="btn btn-success"><i class="fas fa-upload me-1"></i> Upload</button></div>
+                </form>
+                {% if report %}
+                <div class="table-responsive mt-3"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>File</th><th>Exercise</th><th>Also used for these exercise names</th><th>Status</th></tr></thead>
+                    <tbody>{% for r in report %}
+                        <tr><td class="small text-muted">{{ r.file }}</td><td><b>{{ r.label }}</b></td>
+                            <td class="small">{{ r.aliases|join(' • ') or '-' }}</td>
+                            <td><span class="badge bg-{{ {'added':'success','preview':'info','skipped':'secondary','error':'danger'}[r.status] }}">{{ r.status }}</span> <span class="small text-muted">{{ r.note }}</span></td></tr>
+                    {% endfor %}</tbody></table></div>
+                {% endif %}
+            </div>
+
             {# ---------- add ---------- #}
             <div class="card p-4 mb-4 border-start border-primary border-5" id="add">
                 <h5 class="mb-3">Add exercise image(s)</h5>
@@ -113,7 +134,7 @@
                     </div>
                     <div class="col-md-4">
                         <label class="form-label fw-semibold">Other names (optional)</label>
-                        <input type="text" name="aliases" class="form-control" maxlength="500" placeholder="Glute Bridge, Pelvic Lift, تمرين الجسر">
+                        <input type="text" name="aliases" class="form-control" maxlength="2000" placeholder="Glute Bridge, Pelvic Lift, تمرين الجسر">
                         <div class="form-text">لو التمرين مكتوب بأسماء مختلفة في البروتوكولات، اكتبها هنا مفصولة بفاصلة.</div>
                     </div>
                     <div class="col-md-4">
@@ -162,7 +183,7 @@
                                     <label class="form-label small mb-0">Exercise name</label>
                                     <input type="text" name="exercise_label" value="{{ im.label }}" class="form-control form-control-sm mb-2" required maxlength="250">
                                     <label class="form-label small mb-0">Other names</label>
-                                    <input type="text" name="aliases" value="{{ im.aliases }}" class="form-control form-control-sm mb-2" maxlength="500">
+                                    <input type="text" name="aliases" value="{{ im.aliases }}" class="form-control form-control-sm mb-2" maxlength="2000">
                                     <label class="form-label small mb-0">Caption</label>
                                     <input type="text" name="caption" value="{{ im.caption }}" class="form-control form-control-sm mb-2" maxlength="250">
                                     <label class="form-label small mb-0">Order (0 = first)</label>
