@@ -1,6 +1,7 @@
 """صور الإلكترود وصور التمارين."""
 import os
 import re
+import time
 import math
 import base64
 import pandas as pd
@@ -199,6 +200,10 @@ def process_exercise_image(upload, max_raw=6 * 1024 * 1024):
         return raw, mime
     try:
         Image.MAX_IMAGE_PIXELS = 40_000_000
+        probe = Image.open(BytesIO(raw))
+        if probe.format == 'WEBP' and max(probe.size) <= 1600 and len(raw) <= 1_500_000:
+            probe.load()                      # صورة WEBP جاهزة ومناسبة: نتحقق منها بس من غير إعادة ضغط (أسرع بكتير)
+            return raw, 'image/webp'
         im = ImageOps.exif_transpose(Image.open(BytesIO(raw)))
         if im.mode in ('RGBA', 'LA', 'P'):
             im = im.convert('RGBA')
@@ -336,6 +341,7 @@ class _ZipMember:
 BULK_MAX_FILES = 150
 BULK_MAX_MEMBER = 8 * 1024 * 1024
 BULK_MAX_TOTAL = 200 * 1024 * 1024
+BULK_TIME_BUDGET = 70       # ثواني: بعدها نوقف ونكمل في رفعة تانية (الصور اللي اترفعت بتتخطى)
 _IMG_EXT = ('.jpg', '.jpeg', '.png', '.webp')
 
 
@@ -367,7 +373,12 @@ def admin_bulk_exercise_images():
     existing = {(r.exercise_key, r.size_kb) for r in db.session.query(ExerciseImage.exercise_key, ExerciseImage.size_kb).all()}
     report, created = [], []
     added = skipped = failed = 0
+    started = time.monotonic()
+    leftover = 0
     for m in sorted(members, key=lambda x: x.filename.lower()):
+        if not preview and time.monotonic() - started > BULK_TIME_BUDGET:
+            leftover += 1
+            continue
         fname = m.filename.rsplit('/', 1)[-1]
         label = clean_label_from_filename(fname)
         row_info = dict(file=fname, label=label, aliases=[], status='', note='')
@@ -396,6 +407,8 @@ def admin_bulk_exercise_images():
             db.session.flush()
             existing.add((key, size_kb))
             row_info.update(status='added'); added += 1
+            if added % 8 == 0:
+                db.session.commit(); created.clear()
         except Exception:
             db.session.rollback()
             _discard_uploaded(created); created.clear()
@@ -413,7 +426,10 @@ def admin_bulk_exercise_images():
     if preview:
         flash(f'Preview only - nothing saved. {len(report)} files checked.', 'info')
     else:
-        flash(f'Bulk upload done: {added} added, {skipped} skipped, {failed} failed.', 'success' if not failed else 'warning')
+        msg = f'Bulk upload done: {added} added, {skipped} skipped, {failed} failed.'
+        if leftover:
+            msg += f' Stopped early to stay within the time limit: {leftover} file(s) not processed yet - upload the same ZIP again to continue (finished images are skipped).'
+        flash(msg, 'success' if not (failed or leftover) else 'warning')
     return _render_admin_images(report=report)
 
 

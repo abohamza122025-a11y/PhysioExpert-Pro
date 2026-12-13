@@ -93,3 +93,21 @@ def test_bulk_rejects_non_admin_and_bad_zip(client, make_user, ctx):
     assert r.status_code == 302
     from models import ExerciseImage
     assert ctx.db.session.query(ExerciseImage).count() == 0
+
+
+def test_webp_passthrough_and_time_budget(client, make_user, ctx, monkeypatch):
+    import images
+    from models import ExerciseImage
+    _admin(make_user, client)
+    b = io.BytesIO(); Image.new("RGB", (80, 60), (1, 2, 3)).save(b, "WEBP"); w = b.getvalue()
+    raw, mime = images.process_exercise_image(images._ZipMember("a.webp", w))
+    assert raw == w and mime == "image/webp"                       # من غير إعادة ضغط
+    monkeypatch.setattr(images, "BULK_TIME_BUDGET", -1)            # الميزانية خلصت: ما يعالجش أي ملف ويقول كده
+    r = client.post("/admin/exercise-images/bulk", data={"csrf_token": csrf_token(client), "archive": (_zip({"x.webp": w}), "x.zip")},
+                    content_type="multipart/form-data")
+    assert r.status_code == 200 and b"upload the same ZIP again" in r.data
+    assert ctx.db.session.query(ExerciseImage).count() == 0
+    monkeypatch.setattr(images, "BULK_TIME_BUDGET", 70)
+    client.post("/admin/exercise-images/bulk", data={"csrf_token": csrf_token(client), "archive": (_zip({"x.webp": w}), "x.zip")},
+                content_type="multipart/form-data")
+    assert ctx.db.session.query(ExerciseImage).count() == 1
