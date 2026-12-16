@@ -5,7 +5,7 @@ import tempfile
 _TMP = tempfile.mkdtemp(prefix="physio-tests-")
 os.environ.pop("RENDER", None)
 os.environ.update(
-    DATABASE_URL=f"sqlite:///{_TMP}/test.db",
+    DATABASE_URL=os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_TMP}/test.db",   # TEST_DATABASE_URL لتجربة Postgres حقيقي
     MAIL_SUPPRESS_SEND="1",
     MAIL_SERVER="smtp.test.local",
     MAIL_DEFAULT_SENDER="noreply@test.local",

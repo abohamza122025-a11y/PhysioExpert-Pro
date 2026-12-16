@@ -170,7 +170,7 @@ mail = Mail(app)
 # CSRF protection for every state-changing POST form.
 @app.before_request
 def enforce_csrf():
-    if request.method == "POST" and request.path == "/admin/exercise-images/bulk":
+    if request.method == "POST" and request.path in ("/admin/exercise-images/bulk", "/admin/restore"):
         request.max_content_length = 64 * 1024 * 1024   # ملف ZIP للصور أكبر من حد الصفحات العادية
     if request.method == "POST" and request.path != "/webhooks/paymob":
         supplied = request.form.get("csrf_token", "")
