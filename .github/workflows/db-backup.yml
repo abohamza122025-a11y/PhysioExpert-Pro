@@ -1,0 +1,52 @@
+name: Daily database backup
+
+# نسخة احتياطية يومية من قاعدة البيانات → مكان تخزين خاص (R2/S3). الإعداد في DEPLOY_NOTES_AR.md.
+# تنبيه: الجدولة (schedule) والتشغيل اليدوي بيشتغلوا بس لما الملف ده يكون على الـ default branch للريبو.
+
+on:
+  schedule:
+    - cron: "0 1 * * *"        # 01:00 UTC = 03:00 بتوقيت القاهرة (شتاءً)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: feature/exercise-images-staging
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL 17 client and boto3
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          pip install boto3
+
+      - name: Dump database and upload to private bucket
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_ENDPOINT_URL: ${{ secrets.S3_ENDPOINT_URL }}
+          S3_REGION: auto
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          BACKUP_KEEP_DAYS: "30"
+        run: |
+          test -n "$DATABASE_URL" || { echo "Missing DATABASE_URL secret"; exit 1; }
+          python scripts/backup_db.py

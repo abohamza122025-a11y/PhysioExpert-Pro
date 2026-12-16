@@ -45,3 +45,12 @@
 - CSP لسه فيها `unsafe-inline` (محتاجة nonce في كل القوالب).
 - ما فحصتش القوالب (XSS) ولا فحص ملكية البيانات في كل route ولا منطق Gemini.
 - S3 وSMTP وPaymob ماتجرّبوش فعليًا (مفيش اتصال بيهم من بيئتي)؛ الاختبارات بتستخدم بدائل وهمية.
+
+## النسخ الاحتياطي اليومي (GitHub Actions → Cloudflare R2)
+1. **R2:** اعمل Bucket **خاص** (مثلًا `physio-backups`) + API Token بصلاحية Object Read & Write على الـ Bucket ده بس. خد Account ID وAccess Key ID وSecret.
+2. **GitHub → Settings → Secrets and variables → Actions → New repository secret**، أضف: `DATABASE_URL` (الرابط **الخارجي** لقاعدة الإنتاج)، `S3_BUCKET`، `S3_ENDPOINT_URL` (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`)، `AWS_ACCESS_KEY_ID`، `AWS_SECRET_ACCESS_KEY`.
+3. **GitHub → Settings → Branches → Default branch:** خلّيه `feature/exercise-images-staging` (أو ادمج الملف في `main`). من غير كده الجدولة والزر اليدوي مش هيشتغلوا.
+4. **Actions → Daily database backup → Run workflow** مرة للتجربة، وتأكد إن ملف `.sql.gz` ظهر في الـ Bucket.
+5. **جرّب الاستعادة** مرة على قاعدة تجريبية: `gunzip -c physio-....sql.gz | psql "<رابط قاعدة فاضية>"`.
+- الريبو عام: **ماتستخدمش** artifacts ولا ترفع النسخ لـ GitHub. بيانات العملاء بتروح للـ Bucket الخاص بس.
+- GitHub بيوقف الجداول الزمنية لو الريبو ما فيهوش نشاط 60 يوم: شغّل الـ workflow يدويًا كل فترة.
