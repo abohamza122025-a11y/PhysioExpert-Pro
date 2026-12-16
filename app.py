@@ -89,6 +89,7 @@ from search import (  # noqa: F401
     get_ai_protocol,
     search_protocol,
 )
+import admin_backup  # noqa: F401  (تنزيل نسخة كاملة من لوحة الأدمن)
 from admin_users import (  # noqa: F401
     admin_activate,
     admin_cancel_subscription,

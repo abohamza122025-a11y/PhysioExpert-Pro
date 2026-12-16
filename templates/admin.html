@@ -83,6 +83,17 @@
                         <a href="{{ url_for('export_data') }}" class="btn btn-outline-dark w-100">
                             <i class="fas fa-download me-2"></i> Download Full Backup (.xlsx)
                         </a>
+                        <form method="POST" action="{{ url_for('admin_backup_download') }}" class="w-100 mt-3 p-3 border rounded-3 bg-light">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <div class="fw-bold small mb-1"><i class="fas fa-box-archive me-1"></i> Full export (ZIP)</div>
+                            <div class="small text-secondary mb-2">كل الجداول (المستخدمين، الاشتراكات، المدفوعات، البروتوكولات...) كملفات Excel/CSV + كل الصور.</div>
+                            <div class="form-check small mb-2">
+                                <input class="form-check-input" type="checkbox" name="include_hashes" value="1" id="incHash">
+                                <label class="form-check-label" for="incHash">تضمين كلمات السر المشفّرة (للاستعادة الكاملة فقط)</label>
+                            </div>
+                            <button class="btn btn-dark w-100"><i class="fas fa-download me-2"></i> Download full export (.zip)</button>
+                            <div class="small text-danger mt-2">الملف فيه بيانات عملاء. احتفظ به على جهازك فقط.</div>
+                        </form>
                     </div>
                 </div>
             </div>
