@@ -1341,6 +1341,11 @@ document.querySelectorAll('.copyp').forEach(function(b){
   });
 });
 
+/* heartbeat: بيحسب وقت التواجد الفعلي (والتاب ظاهر بس) */
+(function(){
+  function ping(){ if(document.hidden) return; var fd=new FormData(); fd.append('csrf_token','{{ csrf_token }}'); fetch('{{ url_for("activity_ping") }}',{method:'POST',body:fd,credentials:'same-origin',keepalive:true}).catch(function(){}); }
+  setInterval(ping,60000);
+})();
 /* mobile: floating print button + swipe between tabs */
 (function(){
   var fab=document.getElementById('fabPrint'); if(fab && window.PE_CAN_PRINT) fab.hidden=false;

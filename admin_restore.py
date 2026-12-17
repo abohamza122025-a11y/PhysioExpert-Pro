@@ -13,7 +13,7 @@ from flask import flash, redirect, render_template, request, url_for
 from sqlalchemy import LargeBinary, text
 
 from core import app, db
-from models import admin_required
+from admin_activity import owner_required
 
 RESTORE_WORD = 'RESTORE'
 MAX_TOTAL = 400 * 1024 * 1024
@@ -135,7 +135,7 @@ def apply_restore(zf, todo):
 
 
 @app.route('/admin/restore', methods=['GET', 'POST'], endpoint='admin_restore')
-@admin_required
+@owner_required
 def admin_restore():
     if request.method == 'GET':
         return render_template('admin_restore.html', rows=None, problems=[], applied=False, word=RESTORE_WORD)

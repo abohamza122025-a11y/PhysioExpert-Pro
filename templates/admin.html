@@ -27,7 +27,9 @@
                 <a class="nav-link text-white mb-3" href="#add-manual"><i class="fas fa-plus me-2"></i> Add New</a>
                 <a class="nav-link text-white mb-3" href="{{ url_for('admin_payments') }}"><i class="fas fa-triangle-exclamation me-2"></i> Payment Alerts</a>
                 <a class="nav-link text-white mb-3" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-images me-2"></i> Exercise Images</a>
-                <a class="nav-link text-white mb-3" href="{{ url_for('admin_missed_searches') }}"><i class="fas fa-magnifying-glass-minus me-2"></i> Missed Searches</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_activity') }}"><i class="fas fa-chart-line me-2"></i> User Activity</a>
+{% if is_owner %}                <a class="nav-link text-white mb-3" href="{{ url_for('admin_admins') }}"><i class="fas fa-user-shield me-2"></i> Manage Admins</a>
+{% endif %}                <a class="nav-link text-white mb-3" href="{{ url_for('admin_missed_searches') }}"><i class="fas fa-magnifying-glass-minus me-2"></i> Missed Searches</a>
                 <a class="nav-link text-white mb-3" href="#electrode-images"><i class="fas fa-bolt me-2"></i> Electrode Images</a>
                 <a class="nav-link text-white mb-3" href="#ai-drafts"><i class="fas fa-wand-magic-sparkles me-2"></i> AI Drafts</a>
                 <form method="POST" action="{{ url_for('logout') }}" class="mt-2">
@@ -83,7 +85,7 @@
                         <a href="{{ url_for('export_data') }}" class="btn btn-outline-dark w-100">
                             <i class="fas fa-download me-2"></i> Download Full Backup (.xlsx)
                         </a>
-                        <form method="POST" action="{{ url_for('admin_backup_download') }}" class="w-100 mt-3 p-3 border rounded-3 bg-light">
+                        {% if is_owner %}<form method="POST" action="{{ url_for('admin_backup_download') }}" class="w-100 mt-3 p-3 border rounded-3 bg-light">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             <div class="fw-bold small mb-1"><i class="fas fa-box-archive me-1"></i> Full export (ZIP)</div>
                             <div class="small text-secondary mb-2">كل الجداول (المستخدمين، الاشتراكات، المدفوعات، البروتوكولات...) كملفات Excel/CSV + كل الصور.</div>
@@ -94,7 +96,7 @@
                             <button class="btn btn-dark w-100"><i class="fas fa-download me-2"></i> Download full export (.zip)</button>
                             <div class="small text-danger mt-2">الملف فيه بيانات عملاء. احتفظ به على جهازك فقط.</div>
                             <a href="{{ url_for('admin_restore') }}" class="small d-block mt-2"><i class="fas fa-rotate-left me-1"></i> Restore from an export file</a>
-                        </form>
+                        </form>{% else %}<div class="small text-muted mt-3">النسخة الكاملة والاستعادة للأدمن الرئيسي فقط.</div>{% endif %}
                     </div>
                 </div>
             </div>

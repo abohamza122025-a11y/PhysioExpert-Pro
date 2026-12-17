@@ -11,7 +11,7 @@ from sqlalchemy import LargeBinary
 
 import storage
 from core import app, db
-from models import admin_required
+from admin_activity import owner_required
 
 IMAGE_TABLES = ('electrode_image', 'exercise_image')
 SECRET_COLUMNS = {('user', 'password')}
@@ -80,7 +80,7 @@ def build_export_zip(include_password_hashes=False):
 
 
 @app.route('/admin/backup/download', methods=['POST'], endpoint='admin_backup_download')
-@admin_required
+@owner_required
 def admin_backup_download():
     include = bool(request.form.get('include_hashes'))
     try:

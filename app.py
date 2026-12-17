@@ -68,6 +68,9 @@ from clinical_rules import (  # noqa: F401
 )
 from models import (  # noqa: F401
     SearchMiss,
+    SearchLog,
+    PrintEvent,
+    UserSession,
     AIProtocol,
     AIUsage,
     ElectrodeImage,
@@ -91,6 +94,7 @@ from search import (  # noqa: F401
 )
 import admin_backup  # noqa: F401  (تنزيل نسخة كاملة من لوحة الأدمن)
 import admin_restore  # noqa: F401  (استعادة من ملف التصدير)
+import admin_activity  # noqa: F401  (نشاط المستخدمين + إدارة الأدمنز)
 from admin_users import (  # noqa: F401
     admin_activate,
     admin_cancel_subscription,

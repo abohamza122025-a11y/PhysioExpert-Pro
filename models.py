@@ -288,3 +288,39 @@ def admin_required(f):
             return redirect(url_for('home'))
         return f(*args, **kwargs)
     return decorated_function
+
+
+class UserSession(db.Model):
+    """جلسة زيارة: بتبدأ أول نشاط، وبتتقفل لما يعدّي 30 دقيقة من غير نشاط. المدة تقريبية."""
+    __tablename__ = 'user_session'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    started_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+    last_seen_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+    @property
+    def seconds(self):
+        if not (self.started_at and self.last_seen_at):
+            return 0
+        return max(int((self.last_seen_at - self.started_at).total_seconds()), 0)
+
+
+class SearchLog(db.Model):
+    """كل بحث (لقى نتيجة أو لا)."""
+    __tablename__ = 'search_log'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    query = db.Column(db.String(200), nullable=False)
+    found = db.Column(db.Boolean, default=False)
+    matched = db.Column(db.String(200))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+
+class PrintEvent(db.Model):
+    """كل محاولة طباعة (حتى لو الأدمن أو إعادة طباعة)، والنتيجة: allowed / blocked."""
+    __tablename__ = 'print_event'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    title = db.Column(db.String(200))
+    outcome = db.Column(db.String(40), default='allowed')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)

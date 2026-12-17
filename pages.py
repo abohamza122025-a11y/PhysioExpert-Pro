@@ -30,7 +30,7 @@ from billing import (PRICE_REGULAR_EGP, PRICE_STUDENT_EGP, EXTRA_PRINT_EGP,
 from flask_mail import Message as MailMessage
 
 from core import app, db, sanitize_rich_html, CLINICAL_MODELS
-from models import SearchMiss, Protocol, admin_required
+from models import SearchLog, SearchMiss, Protocol, admin_required
 from images import electrode_images_for, exercise_images_for
 from search import find_clinical_protocol, search_protocol
 from ai import ai_retrieve_or_generate
@@ -109,13 +109,19 @@ def home():
         elif isinstance(result, dict) and not result.get("is_clinical_library"):
             result["exercises_list"] = sanitize_rich_html(result.get("exercises_list", ""))
 
-    if raw_query and not result:
+    if raw_query:
         try:
-            db.session.add(SearchMiss(query=" ".join(raw_query.strip().split())[:200].lower(), user_id=current_user.id))
+            _q = " ".join(raw_query.strip().split())[:200]
+            _mn = ''
+            if result:
+                _mn = (result.get('disease_name') if isinstance(result, dict) else getattr(result, 'disease_name', '')) or ''
+            db.session.add(SearchLog(user_id=current_user.id, query=_q, found=bool(result), matched=_mn[:200] or None))
+            if not result:
+                db.session.add(SearchMiss(query=_q.lower(), user_id=current_user.id))
             db.session.commit()
         except Exception as exc:
             db.session.rollback()
-            app.logger.warning("search miss log failed: %s", exc)
+            app.logger.warning("search log failed: %s", exc)
 
     electrode_images = electrode_images_for(result) if result else []
     exercise_images = exercise_images_for(result) if result else {}

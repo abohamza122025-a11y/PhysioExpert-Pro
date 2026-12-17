@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نشاط {{ u.email }}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet"></head>
+<body class="bg-light"><div class="container py-4" style="max-width:1000px">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h4 class="m-0" dir="ltr">{{ u.email }}</h4>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin_activity', days=days) }}">رجوع للنشاط</a>
+  </div>
+  <div class="mb-3">{% for d in (1,7,30,90) %}<a class="btn btn-sm {{ 'btn-dark' if d==days else 'btn-outline-dark' }}" href="?days={{ d }}">{{ d }} يوم</a> {% endfor %}</div>
+  <p>إجمالي الوقت: <b>{{ total|dur }}</b> · زيارات: <b>{{ sessions|length }}</b> · بحث: <b>{{ searches|length }}</b> · طباعة: <b>{{ prints|selectattr('outcome','equalto','allowed')|list|length }}</b></p>
+  <div class="row g-3">
+    <div class="col-lg-4"><div class="card shadow-sm"><div class="card-header fw-bold">الزيارات</div><table class="table table-sm mb-0">
+      <thead><tr><th>البداية (UTC)</th><th>المدة</th></tr></thead>
+      <tbody>{% for s in sessions %}<tr><td>{{ s.started_at.strftime('%m-%d %H:%M') }}</td><td>{{ s.seconds|dur }}</td></tr>{% else %}<tr><td colspan="2" class="text-muted text-center">—</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="col-lg-4"><div class="card shadow-sm"><div class="card-header fw-bold">البحث</div><table class="table table-sm mb-0">
+      <thead><tr><th>الكلمة</th><th>النتيجة</th><th>الوقت</th></tr></thead>
+      <tbody>{% for s in searches %}<tr><td dir="auto">{{ s.query }}</td><td>{% if s.found %}<span class="text-success">{{ s.matched or 'لقى' }}</span>{% else %}<span class="text-danger">مفيش</span>{% endif %}</td><td class="small">{{ s.created_at.strftime('%m-%d %H:%M') }}</td></tr>{% else %}<tr><td colspan="3" class="text-muted text-center">—</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="col-lg-4"><div class="card shadow-sm"><div class="card-header fw-bold">الطباعة</div><table class="table table-sm mb-0">
+      <thead><tr><th>البروتوكول</th><th>الحالة</th><th>الوقت</th></tr></thead>
+      <tbody>{% for p in prints %}<tr><td dir="auto">{{ p.title }}</td><td>{% if p.outcome=='allowed' %}<span class="text-success">طبع</span>{% else %}<span class="text-danger">اتمنع</span>{% endif %}</td><td class="small">{{ p.created_at.strftime('%m-%d %H:%M') }}</td></tr>{% else %}<tr><td colspan="3" class="text-muted text-center">لم يطبع</td></tr>{% endfor %}</tbody></table></div></div>
+  </div>
+</div></body></html>

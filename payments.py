@@ -31,7 +31,7 @@ from billing import (PRICE_REGULAR_EGP, PRICE_STUDENT_EGP, EXTRA_PRINT_EGP,
 from flask_mail import Message as MailMessage
 
 from core import INSTAPAY_HANDLE, INSTAPAY_URL, SUB_DAYS, app, db, mail
-from models import Payment, PrintLog, User, WebhookEvent, admin_required
+from models import Payment, PrintEvent, PrintLog, User, WebhookEvent, admin_required
 from auth import mail_configured, _reset_link_base, send_email
 
 
@@ -73,16 +73,28 @@ def inject_print_quota():
 
 
 
+def _log_print(title, outcome):
+    try:
+        db.session.add(PrintEvent(user_id=current_user.id, title=(title or '')[:200], outcome=outcome))
+        db.session.commit()
+    except Exception as exc:
+        db.session.rollback()
+        app.logger.warning("print event log failed: %s", exc)
+
+
 @app.route('/print/authorize', methods=['POST'], endpoint='print_authorize')
 @login_required
 def print_authorize():
     """بيتندهي قبل window.print(): بيخصم من الحصة ويسمح بالطباعة أو يرفض."""
+    title = request.form.get('title')
     if current_user.is_admin:
+        _log_print(title, 'allowed')
         return jsonify(ok=True)
-    key = _protocol_key(request.form.get('title'))
+    key = _protocol_key(title)
     if not key:
         return jsonify(ok=False, reason='bad_request'), 400
     if not current_user.can_print:
+        _log_print(title, 'blocked')
         return jsonify(ok=False, reason='not_subscriber'), 403
     start = _cycle_start(current_user)
     already = db.session.query(PrintLog.id).filter(
@@ -92,12 +104,14 @@ def print_authorize():
     decision = print_decision(subscriber=True, already_printed=already, used=quota['used'],
                               extra_credits=quota['extra'])
     if decision == 'quota_exhausted':
+        _log_print(title, 'blocked')
         return jsonify(ok=False, reason='quota_exhausted', price=EXTRA_PRINT_EGP), 402
     if decision in ('included', 'extra'):
         db.session.add(PrintLog(user_id=current_user.id, protocol_key=key))
         if decision == 'extra':
             current_user.extra_prints = max((current_user.extra_prints or 0) - 1, 0)
         db.session.commit()
+    _log_print(title, 'allowed')
     q = get_print_quota(current_user)
     return jsonify(ok=True, remaining=q['remaining'], extra=q['extra'], decision=decision)
 
