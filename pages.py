@@ -177,3 +177,19 @@ def admin_missed_searches():
     rows = (db.session.query(SearchMiss.query, func.count(SearchMiss.id).label('n'), func.max(SearchMiss.created_at))
             .group_by(SearchMiss.query).order_by(func.count(SearchMiss.id).desc()).limit(200).all())
     return render_template('admin_missed.html', rows=rows)
+
+
+@app.context_processor
+def inject_site_base():
+    """رابط الموقع الأساسي لوسوم المعاينة (SITE_URL لو متضبط، وإلا الرابط الحالي)."""
+    import os
+    return {'site_base': (os.environ.get('SITE_URL') or request.url_root).rstrip('/')}
+
+
+@app.route('/manifest.webmanifest', endpoint='web_manifest')
+def web_manifest():
+    return app.response_class(json.dumps({
+        "name": "Physio Expert Pro", "short_name": "PhysioExpert", "start_url": "/",
+        "display": "standalone", "background_color": "#ffffff", "theme_color": "#2559c7",
+        "icons": [{"src": "/static/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"}],
+    }), mimetype='application/manifest+json')
