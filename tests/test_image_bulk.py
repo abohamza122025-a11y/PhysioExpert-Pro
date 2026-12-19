@@ -111,3 +111,24 @@ def test_webp_passthrough_and_time_budget(client, make_user, ctx, monkeypatch):
     client.post("/admin/exercise-images/bulk", data={"csrf_token": csrf_token(client), "archive": (_zip({"x.webp": w}), "x.zip")},
                 content_type="multipart/form-data")
     assert ctx.db.session.query(ExerciseImage).count() == 1
+
+
+def test_delete_upload_batch_by_day(A, ctx, client, make_user):
+    from datetime import datetime, timedelta
+    from conftest import csrf_token, login
+    make_user(email='o@example.com', is_admin=True)
+    old = datetime.utcnow() - timedelta(days=6)
+    for i, when in enumerate([old, datetime.utcnow(), datetime.utcnow()]):
+        A.db.session.add(A.ExerciseImage(exercise_key=f'k{i}', exercise_label=f'L{i}', mime='image/webp',
+                                         data=b'x', size_kb=1, created_at=when))
+    A.db.session.commit()
+    login(client, 'o@example.com')
+    t = csrf_token(client)
+    day = datetime.utcnow().strftime('%Y-%m-%d')
+    # without DELETE nothing happens
+    client.post('/admin/exercise-images/delete-day', data={'csrf_token': t, 'day': day, 'confirm': 'no'})
+    assert A.ExerciseImage.query.count() == 3
+    client.post('/admin/exercise-images/delete-day', data={'csrf_token': t, 'day': day, 'confirm': 'DELETE'})
+    left = A.ExerciseImage.query.all()
+    assert [i.exercise_key for i in left] == ['k0']
+    assert b'Delete an upload batch' in client.get('/admin/exercise-images').data

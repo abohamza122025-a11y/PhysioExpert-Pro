@@ -303,6 +303,13 @@ def _exercise_images_redirect():
 
 
 
+def _upload_batches():
+    """الصور متجمعة باليوم (UTC) اللي اترفعت فيه، عشان تقدر تحذف دفعة كاملة."""
+    rows = (db.session.query(func.date(ExerciseImage.created_at), func.count(ExerciseImage.id))
+            .group_by(func.date(ExerciseImage.created_at)).order_by(func.date(ExerciseImage.created_at).desc()).all())
+    return [(str(d), n) for d, n in rows if d]
+
+
 def _render_admin_images(q='', prefill='', report=None):
     qk = q.casefold()
     rows = (ExerciseImage.query.with_entities(ExerciseImage.id, ExerciseImage.exercise_label, ExerciseImage.aliases,
@@ -322,7 +329,8 @@ def _render_admin_images(q='', prefill='', report=None):
     missing = [m for m in missing_all if not qk or qk in m[0].casefold()]
     return render_template('admin_exercise_images.html', images=images, missing=missing[:400], missing_total=len(missing_all),
                            total=len(names), covered=covered, prefill=prefill, q=q, report=report,
-                           exercise_names=sorted({v[0] for v in names.values()}, key=str.lower))
+                           exercise_names=sorted({v[0] for v in names.values()}, key=str.lower),
+                           batches=_upload_batches())
 
 
 @app.route('/admin/exercise-images')
@@ -517,6 +525,32 @@ def admin_delete_exercise_image(image_id):
     flash('Exercise image deleted.', 'warning')
     return _exercise_images_redirect()
 
+
+
+@app.route('/admin/exercise-images/delete-day', methods=['POST'], endpoint='admin_delete_image_batch')
+@admin_required
+def admin_delete_image_batch():
+    """حذف كل الصور اللي اترفعت في يوم معيّن (UTC). بيحتاج كتابة DELETE."""
+    day = (request.form.get('day') or '').strip()
+    if (request.form.get('confirm') or '').strip() != 'DELETE':
+        flash('Type DELETE to confirm - nothing was removed.', 'danger')
+        return _exercise_images_redirect()
+    try:
+        start = datetime.strptime(day, '%Y-%m-%d')
+    except ValueError:
+        flash('Bad date.', 'danger')
+        return _exercise_images_redirect()
+    imgs = ExerciseImage.query.filter(ExerciseImage.created_at >= start,
+                                      ExerciseImage.created_at < start + timedelta(days=1)).all()
+    keys = [i.storage_key for i in imgs]
+    for i in imgs:
+        db.session.delete(i)
+    db.session.commit()
+    for k in keys:
+        storage.delete_key(k, app.logger)
+    app.logger.warning("exercise image batch %s deleted (%d) by %s", day, len(imgs), current_user.email)
+    flash(f'Deleted {len(imgs)} image(s) uploaded on {day}.', 'warning')
+    return _exercise_images_redirect()
 
 
 # ---------- مقاس وحيّز صور التمارين (من لوحة الأدمن) ----------
