@@ -158,6 +158,14 @@ def reset_password(token):
 
 
 
+_EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+$")
+
+
+def _valid_email(email):
+    """إيميل بصيغة عادية فقط (من غير علامات اقتباس أو مسافات أو رموز خاصة)."""
+    return bool(email) and len(email) <= 150 and bool(_EMAIL_RE.match(email))
+
+
 @app.route('/register', methods=['GET', 'POST'])
 @limiter.limit("10 per hour", methods=["POST"])
 def register():
@@ -168,7 +176,7 @@ def register():
         if len(password) < 12:
             flash('Password must be at least 12 characters.', 'danger')
             return render_template('register.html', email=email, disease=disease), 400
-        if not email or len(email) > 150 or '@' not in email:
+        if not _valid_email(email):
             flash('Enter a valid email address.', 'danger')
             return render_template('register.html', email=email, disease=disease), 400
         if User.query.filter_by(email=email).first() or _email_alias_taken(email):

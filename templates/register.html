@@ -55,7 +55,7 @@ input:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 4px rgba(37,89,
     </form>
     <div class="foot">عندك حساب؟ <a href="/login">سجّل الدخول</a></div>
 </div>
-<script>
+<script nonce="{{ csp_nonce }}">
 document.getElementById('togglePw').addEventListener('click',function(){var i=document.getElementById('password');var s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'إخفاء':'إظهار';});
 </script>
 </body>

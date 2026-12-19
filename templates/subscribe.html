@@ -139,7 +139,7 @@ ol.steps .small{font-size:.9rem;color:var(--muted);margin-bottom:8px}
     </div>
   </div>
 </div>
-<script>
+<script nonce="{{ csp_nonce }}">
 var cb=document.getElementById('copyBtn');
 if(cb){cb.addEventListener('click',function(){var t=document.getElementById('ipHandle').textContent.trim();
   if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){cb.textContent='تم ✓';setTimeout(function(){cb.textContent='نسخ';},1500);});}});}

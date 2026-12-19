@@ -71,7 +71,7 @@
                         </form>
 
                         <form action="{{ url_for('fix_ultrasound') }}" method="POST" class="mt-3"
-                              onsubmit="return confirm('Apply the built-in ultrasound rules to all legacy protocols? This overwrites their ultrasound fields.')">
+                              data-confirm="Apply the built-in ultrasound rules to all legacy protocols? This overwrites their ultrasound fields.">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             <button type="submit" class="btn btn-outline-primary btn-sm">
                                 <i class="fas fa-wave-square me-1"></i> Apply Ultrasound Rules (legacy protocols)
@@ -124,14 +124,14 @@
                         <button type="submit" class="btn btn-outline-success"><i class="fas fa-eye me-1"></i> Preview (no changes)</button>
                     </form>
                     <form method="POST" action="{{ url_for('admin_normalize_exercises') }}"
-                          onsubmit="return confirm('Convert the exercises of ALL legacy protocols to the structured format? The originals are saved so you can restore them.')">
+                          data-confirm="Convert the exercises of ALL legacy protocols to the structured format? The originals are saved so you can restore them.">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <input type="hidden" name="mode" value="apply">
                         <button type="submit" class="btn btn-success"><i class="fas fa-check-double me-1"></i> Convert all protocols</button>
                     </form>
                     {% if backup_count %}
                     <form method="POST" action="{{ url_for('admin_restore_exercises') }}"
-                          onsubmit="return confirm('Restore the ORIGINAL exercises for {{ backup_count }} protocols? Any edits made after the conversion will be lost.')">
+                          data-confirm="Restore the ORIGINAL exercises for {{ backup_count }} protocols? Any edits made after the conversion will be lost.">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <button type="submit" class="btn btn-outline-danger"><i class="fas fa-rotate-left me-1"></i> Restore originals ({{ backup_count }})</button>
                     </form>
@@ -175,7 +175,7 @@
                                 <td class="fw-bold">{{ im.condition_label }}</td>
                                 <td class="text-muted small">{{ im.caption or '-' }}</td>
                                 <td class="text-center">
-                                    <form method="POST" action="{{ url_for('admin_delete_electrode_image', image_id=im.id) }}" class="d-inline" onsubmit="return confirm('Delete this image?')">
+                                    <form method="POST" action="{{ url_for('admin_delete_electrode_image', image_id=im.id) }}" class="d-inline" data-confirm="Delete this image?">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                         <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
                                     </form>
@@ -210,7 +210,7 @@
                                         <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check"></i> Save as protocol</button>
                                     </form>
                                     {% endif %}
-                                    <form method="POST" action="{{ url_for('admin_delete_ai_draft', draft_id=d.id) }}" class="d-inline" onsubmit="return confirm('Delete this draft?')">
+                                    <form method="POST" action="{{ url_for('admin_delete_ai_draft', draft_id=d.id) }}" class="d-inline" data-confirm="Delete this draft?">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                         <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
                                     </form>
@@ -330,7 +330,7 @@
                                             </td>
                                             <td class="text-center">
                                                 <a href="/admin/edit/{{ p.id }}" class="btn btn-sm btn-warning"><i class="fas fa-edit"></i> Edit</a>
-                                                <form method="POST" action="{{ url_for('delete_protocol', id=p.id) }}" class="d-inline" onsubmit="return confirm('Delete?')">
+                                                <form method="POST" action="{{ url_for('delete_protocol', id=p.id) }}" class="d-inline" data-confirm="Delete?">
                                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                                     <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
                                                 </form>
@@ -408,19 +408,19 @@
                                             </form>
                                             {% if u.is_paid %}
                                             <form method="POST" action="{{ url_for('admin_add_extra_print', user_id=u.id) }}" class="d-inline"
-                                                  onsubmit="return confirm('Add +1 extra print (50 EGP paid) to {{ u.email }}?')">
+                                                  data-confirm="Add +1 extra print (50 EGP paid) to {{ u.email }}?">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                                 <button type="submit" class="btn btn-sm btn-outline-primary me-1" title="Extra prints balance: {{ u.extra_prints or 0 }}"><i class="fas fa-print"></i> +1 ({{ u.extra_prints or 0 }})</button>
                                             </form>
                                             {% endif %}
                                             <form method="POST" action="{{ url_for('admin_activate', user_id=u.id) }}" class="d-inline"
-                                                  onsubmit="return confirm('Activate / renew 30 days for {{ u.email }}?')">
+                                                  data-confirm="Activate / renew 30 days for {{ u.email }}?">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                                 <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check-circle me-1"></i> Activate +30d</button>
                                             </form>
                                             {% if u.is_paid %}
                                             <form method="POST" action="{{ url_for('admin_cancel_subscription', user_id=u.id) }}" class="d-inline"
-                                                  onsubmit="return confirm('Cancel subscription and refund {{ u.email }}?')">
+                                                  data-confirm="Cancel subscription and refund {{ u.email }}?">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                                 <button type="submit" class="btn btn-sm btn-outline-danger ms-1"><i class="fas fa-undo me-1"></i> Cancel / Refund</button>
                                             </form>
@@ -447,5 +447,6 @@
     </div> 
 </div> 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='ui.js') }}" defer></script>
 </body>
 </html>

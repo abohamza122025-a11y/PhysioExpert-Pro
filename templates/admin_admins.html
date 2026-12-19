@@ -20,9 +20,10 @@
     <thead><tr><th>الأدمن</th><th></th></tr></thead>
     <tbody>{% for a in admins %}<tr><td dir="ltr" class="text-start">{{ a.email }}{% if a.id == owner_id %} <span class="badge text-bg-dark">الرئيسي</span>{% endif %}</td>
       <td class="text-end">{% if a.id != owner_id %}
-        <form method="post" action="{{ url_for('admin_admins_remove', user_id=a.id) }}" class="d-flex gap-2 justify-content-end" onsubmit="return confirm('سحب صلاحية الأدمن؟')">
+        <form method="post" action="{{ url_for('admin_admins_remove', user_id=a.id) }}" class="d-flex gap-2 justify-content-end" data-confirm="سحب صلاحية الأدمن؟">
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <input type="password" name="owner_password" class="form-control form-control-sm w-auto" placeholder="كلمة سرك" required autocomplete="current-password">
           <button class="btn btn-sm btn-outline-danger">سحب</button></form>{% endif %}</td></tr>{% endfor %}</tbody>
   </table></div>
-</div></body></html>
+</div><script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+</body></html>

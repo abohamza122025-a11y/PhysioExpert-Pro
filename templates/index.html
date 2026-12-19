@@ -626,7 +626,7 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
     {% endfor %}
     {% if legacy %}
       {% set lsrc = legacy if 'data:image' in legacy else url_for('static', filename=legacy) %}
-      <button type="button" class="eg-item" data-zoom="{{ lsrc }}" data-cap="Electrode placement"><img src="{{ lsrc }}" alt="Electrode placement" loading="lazy" onerror="this.closest('.eg-item').style.display='none'"><span>Electrode placement</span></button>
+      <button type="button" class="eg-item" data-zoom="{{ lsrc }}" data-cap="Electrode placement"><img src="{{ lsrc }}" alt="Electrode placement" loading="lazy"><span>Electrode placement</span></button>
     {% endif %}
   </div>
   {% endif %}
@@ -705,7 +705,7 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
       </div>
       <div class="no-print">
         {% if can_print_now %}
-          <button type="button" onclick="peAuthorizePrint(this)" data-title="{{ display_title or result.disease_name }}" class="btn btn-print"><i class="fas fa-print"></i> طباعة البروتوكول</button>
+          <button type="button" data-print data-title="{{ display_title or result.disease_name }}" class="btn btn-print"><i class="fas fa-print"></i> طباعة البروتوكول</button>
           {% if not current_user.is_admin %}{% set pq = print_quota() %}<div class="print-q">متبقي لك {{ pq.remaining }} من {{ pq.included }} طباعات هذا الشهر{% if pq.extra %} + {{ pq.extra }} إضافية{% endif %}</div>{% endif %}
         {% else %}
           <button class="btn" disabled><i class="fas fa-lock"></i> الطباعة للمشتركين</button>
@@ -910,11 +910,11 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
   </div>
 </footer>
 
-<button type="button" class="fab-print no-print" id="fabPrint" onclick="peAuthorizePrint(this)" data-title="{{ display_title or result.disease_name }}" aria-label="طباعة البروتوكول" hidden><i class="fas fa-print"></i></button>
+<button type="button" class="fab-print no-print" id="fabPrint" data-print data-title="{{ display_title or result.disease_name }}" aria-label="طباعة البروتوكول" hidden><i class="fas fa-print"></i></button>
 <div id="hepSheet" data-title="{{ display_title or result.disease_name }}"></div>
-<script>window.PE_CAN_PRINT = {{ 'true' if (current_user.is_authenticated and (current_user.is_admin or current_user.can_print)) else 'false' }};</script>
-<script>window.PE_EXERCISE_IMAGES = {{ exercise_images|default({})|tojson }};</script>
-<script>
+<script nonce="{{ csp_nonce }}">window.PE_CAN_PRINT = {{ 'true' if (current_user.is_authenticated and (current_user.is_admin or current_user.can_print)) else 'false' }};</script>
+<script nonce="{{ csp_nonce }}">window.PE_EXERCISE_IMAGES = {{ exercise_images|default({})|tojson }};</script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   var sf = document.querySelector('.search');
   if (sf) sf.addEventListener('submit', function () {
@@ -1275,7 +1275,7 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
   if (emp && !(outN && outN.children.length) && !(rawBox && !rawBox.hidden)) emp.hidden = false;
 })();
 </script>
-<script>
+<script nonce="{{ csp_nonce }}">
 function peAuthorizeThen(title, onOk, btn){
   var fd=new FormData();
   fd.append('csrf_token','{{ csrf_token }}');
@@ -1294,6 +1294,8 @@ function peAuthorizeThen(title, onOk, btn){
 function peAuthorizePrint(btn){
   peAuthorizeThen(btn.dataset.title||document.title, function(){ document.body.classList.add('print-ok'); window.print(); }, btn);
 }
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-print]'); if(b){e.preventDefault(); peAuthorizePrint(b);}});
+document.addEventListener('error',function(e){var t=e.target; if(t&&t.tagName==='IMG'){var it=t.closest('.eg-item'); if(it) it.style.display='none';}},true);
 window.addEventListener('afterprint',function(){document.body.classList.remove('print-ok','hep-mode');});
 
 /* account menu: close on outside click */

@@ -82,7 +82,7 @@
                         </div>
                     </div>
                 </div>
-                <script>
+                <script nonce="{{ csp_nonce }}">
                 (function(){var c=document.getElementById('rCol'),s=document.getElementById('rScale');
                 function u(){document.getElementById('vCol').textContent=c.value;document.getElementById('vScale').textContent=s.value;
                 document.getElementById('pvCol').style.width=Math.min(c.value,400)+'px';document.getElementById('pvImg').style.width=s.value+'%';}
@@ -195,7 +195,7 @@
                             </details>
 
                             <form method="POST" action="{{ url_for('admin_delete_exercise_image', image_id=im.id) }}" class="mt-2"
-                                  onsubmit="return confirm('Delete this image?')">
+                                  data-confirm="Delete this image?">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <input type="hidden" name="q" value="{{ q }}">
                                 <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash me-1"></i> Delete</button>
@@ -237,5 +237,6 @@
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='ui.js') }}" defer></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ import base64
 import pandas as pd
 from functools import wraps
 from datetime import datetime, timedelta
-from flask import Flask, render_template, request, redirect, url_for, flash, send_file, abort, session, jsonify
+from flask import Flask, render_template, request, redirect, url_for, flash, send_file, abort, session, jsonify, g
 from sqlalchemy import text, inspect, func
 from html import escape as html_escape
 from html.parser import HTMLParser
@@ -216,16 +216,32 @@ def read_safe_image_upload(upload):
 
 # ... هنا يكمل باقي الكود الخاص بالـ Routes والـ Functions ...
 # --- بيانات الموقع الثابتة ---
+@app.before_request
+def make_csp_nonce():
+    g.csp_nonce = secrets.token_urlsafe(16)
+
+
+@app.context_processor
+def inject_csp_nonce():
+    return {'csp_nonce': getattr(g, 'csp_nonce', '')}
+
+
+_CDNS = "https://cdn.jsdelivr.net https://cdnjs.cloudflare.com"
+
+
 @app.after_request
 def add_security_headers(response):
     response.headers.setdefault('X-Content-Type-Options', 'nosniff')
     response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
     response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
     response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    nonce = getattr(g, 'csp_nonce', '')
     response.headers.setdefault('Content-Security-Policy',
         "default-src 'self' https: data:; img-src 'self' https: data:; "
-        "style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; "
-        "font-src 'self' https: data:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'")
+        f"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com {_CDNS}; "
+        f"script-src 'self' 'nonce-{nonce}' {_CDNS}; script-src-attr 'none'; object-src 'none'; "
+        f"font-src 'self' data: https://fonts.gstatic.com {_CDNS}; "
+        "frame-ancestors 'self'; base-uri 'self'; form-action 'self'")
     if os.environ.get('RENDER'):
         response.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
     return response
