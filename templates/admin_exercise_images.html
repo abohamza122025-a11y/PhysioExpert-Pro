@@ -52,14 +52,117 @@
                 </form>
             </div>
 
+            {# ---------- layout (size / space) ---------- #}
+            <div class="card p-4 mb-4 border-start border-info border-5">
+                <h5 class="mb-1"><i class="fas fa-up-right-and-down-left-from-center me-2"></i> Image size &amp; space on the protocol page</h5>
+                <div class="text-muted small mb-3">Controls the image column next to each exercise. Applies to all protocols immediately.</div>
+                <form method="POST" action="{{ url_for('admin_exercise_image_layout') }}" class="row g-4 align-items-end">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">Image column width: <span id="vCol">{{ ex_img.ex_img_col }}</span>px</label>
+                        <input type="range" class="form-range" name="ex_img_col" id="rCol" min="120" max="560" step="10" value="{{ ex_img.ex_img_col }}">
+                        <div class="form-text">The space reserved for images (120-560px).</div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">Image size inside the column: <span id="vScale">{{ ex_img.ex_img_scale }}</span>%</label>
+                        <input type="range" class="form-range" name="ex_img_scale" id="rScale" min="40" max="100" step="5" value="{{ ex_img.ex_img_scale }}">
+                        <div class="form-text">Make images smaller than the column (40-100%).</div>
+                    </div>
+                    <div class="col-md-2 d-grid gap-2">
+                        <button class="btn btn-primary"><i class="fas fa-floppy-disk me-1"></i> Save</button>
+                        <button class="btn btn-outline-secondary btn-sm" name="reset" value="1">Reset</button>
+                    </div>
+                </form>
+                <div class="mt-3 d-flex" style="direction:ltr">
+                    <div class="border rounded-3 bg-white d-flex" style="width:100%;max-width:760px;height:150px;overflow:hidden">
+                        <div class="p-3 border-end" style="width:150px;font-weight:700">Exercise name</div>
+                        <div class="flex-grow-1 p-3 text-muted small">Instructions...</div>
+                        <div id="pvCol" class="d-flex align-items-center justify-content-center" style="background:#f6f8fd;width:{{ ex_img.ex_img_col }}px;border-left:1px solid #e5e9f0">
+                            <div id="pvImg" style="width:{{ ex_img.ex_img_scale }}%;aspect-ratio:3/2;background:#cfe0fb;border-radius:8px"></div>
+                        </div>
+                    </div>
+                </div>
+                <script nonce="{{ csp_nonce }}">
+                (function(){var c=document.getElementById('rCol'),s=document.getElementById('rScale');
+                function u(){document.getElementById('vCol').textContent=c.value;document.getElementById('vScale').textContent=s.value;
+                document.getElementById('pvCol').style.width=Math.min(c.value,400)+'px';document.getElementById('pvImg').style.width=s.value+'%';}
+                c.addEventListener('input',u);s.addEventListener('input',u);})();
+                </script>
+            </div>
+
             {# ---------- coverage ---------- #}
             <div class="card p-4 mb-4">
                 {% set pct = (covered * 100 // total) if total else 0 %}
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <b>Coverage: {{ covered }} of {{ total }} exercises have an image</b>
+                    <b>Coverage: {{ covered }} of {{ total }} exercises have an image</b> <a class="small ms-2" href="{{ url_for('admin_exercise_images', show='without') }}#coverage">show those without</a>
                     <span class="badge bg-{{ 'success' if pct >= 80 else ('warning text-dark' if pct >= 30 else 'secondary') }}">{{ pct }}%</span>
                 </div>
                 <div class="progress" style="height:10px"><div class="progress-bar" style="width: {{ pct }}%"></div></div>
+            </div>
+
+            {# ---------- delete a whole upload batch ---------- #}
+            {% if batches %}
+            <div class="card p-4 mb-4 border-start border-danger border-5">
+                <h5 class="fw-bold mb-1"><i class="fas fa-trash me-2 text-danger"></i> Delete an upload batch</h5>
+                <p class="small text-muted mb-3">Removes every image uploaded on that day (UTC). Other days are untouched. Download a Full export first.</p>
+                {% for day, n in batches %}
+                <form method="POST" action="{{ url_for('admin_delete_image_batch') }}" class="row g-2 align-items-center mb-2" data-confirm="Delete {{ n }} image(s) uploaded on {{ day }}?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="day" value="{{ day }}">
+                    <div class="col-md-5"><b>{{ day }}</b> <span class="text-muted">- {{ n }} image(s)</span></div>
+                    <div class="col-md-4"><input name="confirm" class="form-control form-control-sm" placeholder="type DELETE" autocomplete="off"></div>
+                    <div class="col-md-3"><button class="btn btn-sm btn-outline-danger w-100">Delete this day</button></div>
+                </form>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {# ---------- remove duplicate pictures ---------- #}
+            <div class="card p-4 mb-4 border-start border-warning border-5">
+                <h5 class="fw-bold mb-1"><i class="fas fa-clone me-2 text-warning"></i> Clean up: number prefixes + duplicate images</h5>
+                <p class="small text-muted mb-3">Removes the number prefix from names (e.g. <code>004 Gluteal Bridges</code> becomes <code>Gluteal Bridges</code>, so the image attaches to the protocol) and deletes images that look the same inside one exercise (even if the file size is different), keeping the oldest. Leave the box empty for a preview first.</p>
+                <form method="POST" action="{{ url_for('admin_dedupe_exercise_images') }}" class="row g-2 align-items-center">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="col-md-6"><input name="confirm" class="form-control form-control-sm" placeholder="type DELETE to apply (empty = preview)" autocomplete="off"></div>
+                    <div class="col-md-3"><button class="btn btn-sm btn-warning w-100">Check / remove duplicates</button></div>
+                </form>
+            </div>
+
+            {# ---------- direct multi-image upload (browser converts to WebP) ---------- #}
+            <div class="card p-4 mb-4 border-start border-primary border-5" id="multi">
+                <h5 class="mb-1"><i class="fas fa-images me-2"></i> Upload images directly (no ZIP)</h5>
+                <div class="text-muted small mb-3">Pick one or many images. Each file name = the exercise name. By default your browser converts them to small WebP files first, so uploads are fast and the database stays small. Already-uploaded files are skipped.</div>
+                <input type="hidden" id="mi-csrf" value="{{ csrf_token }}">
+                <input type="hidden" id="mi-url" value="{{ url_for('admin_upload_multi_images') }}">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-7"><input type="file" id="mi-files" class="form-control" accept="image/png,image/jpeg,image/webp" multiple></div>
+                    <div class="col-md-3"><div class="form-check"><input class="form-check-input" type="checkbox" id="mi-convert" checked><label class="form-check-label" for="mi-convert">Convert to WebP in my browser</label></div></div>
+                    <div class="col-md-2"><button type="button" id="mi-go" class="btn btn-primary w-100">Upload</button></div>
+                </div>
+                <div id="mi-status" class="small mt-3 text-muted"></div>
+                <div id="mi-report" class="d-none mt-2"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>File</th><th>Result</th><th>Matched exercises</th></tr></thead><tbody id="mi-rows"></tbody></table></div></div>
+            </div>
+            <script src="{{ url_for('static', filename='multi_upload.js') }}" defer></script>
+
+            {# ---------- bulk zip ---------- #}
+            <div class="card p-4 mb-4 border-start border-success border-5" id="bulk">
+                <h5 class="mb-1"><i class="fas fa-file-zipper me-2"></i> Bulk upload (ZIP) - for a small/medium ZIP</h5>
+                <div class="text-muted small mb-3">Each file name = the exercise name (e.g. <code>Knee Extension.jpg</code>). Images are matched automatically to the exercises in your protocols. Use <code>Name__2.jpg</code> for extra images of the same exercise.</div>
+                <form method="POST" action="{{ url_for('admin_bulk_exercise_images') }}" enctype="multipart/form-data" class="row g-3 align-items-end">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="col-md-6"><input type="file" name="archive" accept=".zip" class="form-control" required></div>
+                    <div class="col-md-3"><div class="form-check"><input class="form-check-input" type="checkbox" name="preview" value="1" id="bkPrev" checked><label class="form-check-label" for="bkPrev">Preview only (don't save)</label></div></div>
+                    <div class="col-md-3 d-grid"><button class="btn btn-success"><i class="fas fa-upload me-1"></i> Upload</button></div>
+                </form>
+                {% if report %}
+                <div class="table-responsive mt-3"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>File</th><th>Exercise</th><th>Also used for these exercise names</th><th>Status</th></tr></thead>
+                    <tbody>{% for r in report %}
+                        <tr><td class="small text-muted">{{ r.file }}</td><td><b>{{ r.label }}</b></td>
+                            <td class="small">{{ r.aliases|join(' • ') or '-' }}</td>
+                            <td><span class="badge bg-{{ {'added':'success','preview':'info','skipped':'secondary','error':'danger'}[r.status] }}">{{ r.status }}</span> <span class="small text-muted">{{ r.note }}</span></td></tr>
+                    {% endfor %}</tbody></table></div>
+                {% endif %}
             </div>
 
             {# ---------- add ---------- #}
@@ -75,7 +178,7 @@
                     </div>
                     <div class="col-md-4">
                         <label class="form-label fw-semibold">Other names (optional)</label>
-                        <input type="text" name="aliases" class="form-control" maxlength="500" placeholder="Glute Bridge, Pelvic Lift, تمرين الجسر">
+                        <input type="text" name="aliases" class="form-control" maxlength="2000" placeholder="Glute Bridge, Pelvic Lift, تمرين الجسر">
                         <div class="form-text">لو التمرين مكتوب بأسماء مختلفة في البروتوكولات، اكتبها هنا مفصولة بفاصلة.</div>
                     </div>
                     <div class="col-md-4">
@@ -124,7 +227,7 @@
                                     <label class="form-label small mb-0">Exercise name</label>
                                     <input type="text" name="exercise_label" value="{{ im.label }}" class="form-control form-control-sm mb-2" required maxlength="250">
                                     <label class="form-label small mb-0">Other names</label>
-                                    <input type="text" name="aliases" value="{{ im.aliases }}" class="form-control form-control-sm mb-2" maxlength="500">
+                                    <input type="text" name="aliases" value="{{ im.aliases }}" class="form-control form-control-sm mb-2" maxlength="2000">
                                     <label class="form-label small mb-0">Caption</label>
                                     <input type="text" name="caption" value="{{ im.caption }}" class="form-control form-control-sm mb-2" maxlength="250">
                                     <label class="form-label small mb-0">Order (0 = first)</label>
@@ -136,7 +239,7 @@
                             </details>
 
                             <form method="POST" action="{{ url_for('admin_delete_exercise_image', image_id=im.id) }}" class="mt-2"
-                                  onsubmit="return confirm('Delete this image?')">
+                                  data-confirm="Delete this image?">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <input type="hidden" name="q" value="{{ q }}">
                                 <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash me-1"></i> Delete</button>
@@ -149,34 +252,48 @@
             <div class="card p-4 mb-5 text-muted">لا توجد صور {% if q %}مطابقة للبحث{% else %}مرفوعة بعد{% endif %}.</div>
             {% endif %}
 
-            {# ---------- missing ---------- #}
-            <div class="card mb-5">
-                <div class="card-header bg-dark text-white p-3 rounded-top">
-                    <h5 class="mb-0">Exercises without an image <span class="badge bg-warning text-dark ms-2">{{ missing_total }}</span></h5>
+            {# ---------- coverage table: with / without image ---------- #}
+            <div class="card mb-5" id="coverage">
+                <div class="card-header bg-dark text-white p-3 rounded-top d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                    <h5 class="mb-0">Exercises and their images</h5>
+                    <a class="btn btn-sm btn-outline-light" href="{{ url_for('admin_exercise_coverage_csv', show=show) }}"><i class="fas fa-file-csv me-1"></i> Download this list (CSV)</a>
+                </div>
+                <div class="p-3 border-bottom d-flex flex-wrap gap-2">
+                    <a class="btn btn-sm {{ 'btn-primary' if show == 'all' else 'btn-outline-primary' }}" href="{{ url_for('admin_exercise_images', show='all', q=q) }}#coverage">All <span class="badge bg-light text-dark">{{ total }}</span></a>
+                    <a class="btn btn-sm {{ 'btn-success' if show == 'with' else 'btn-outline-success' }}" href="{{ url_for('admin_exercise_images', show='with', q=q) }}#coverage"><i class="fas fa-circle-check me-1"></i> With image <span class="badge bg-light text-dark">{{ with_total }}</span></a>
+                    <a class="btn btn-sm {{ 'btn-warning' if show == 'without' else 'btn-outline-warning' }}" href="{{ url_for('admin_exercise_images', show='without', q=q) }}#coverage"><i class="fas fa-circle-xmark me-1"></i> Without image <span class="badge bg-light text-dark">{{ without_total }}</span></a>
                 </div>
                 <div class="table-responsive">
                     <table class="table align-middle mb-0">
-                        <thead class="table-light"><tr><th class="ps-4">Exercise</th><th class="text-center">Used in</th><th class="text-center">Action</th></tr></thead>
+                        <thead class="table-light"><tr><th class="ps-4">Exercise</th><th class="text-center">Used in</th><th class="text-center">Images</th><th class="text-center">Action</th></tr></thead>
                         <tbody>
-                            {% for name, count in missing %}
+                            {% for c in catalog %}
                             <tr class="missing-row">
-                                <td class="ps-4 fw-semibold">{{ name }}</td>
-                                <td class="text-center text-muted">{{ count }} protocol{{ 's' if count != 1 else '' }}</td>
+                                <td class="ps-4 fw-semibold">
+                                    {% if c.n %}<a href="{{ c.thumb }}" target="_blank" rel="noopener"><img src="{{ c.thumb }}" alt="" width="44" height="30" class="rounded border me-2" style="object-fit:cover" loading="lazy"></a>{% endif %}
+                                    {{ c.label }}
+                                </td>
+                                <td class="text-center text-muted">{{ c.uses }} protocol{{ 's' if c.uses != 1 else '' }}</td>
                                 <td class="text-center">
-                                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_exercise_images', exercise=name, q=q) }}#add"><i class="fas fa-plus me-1"></i> Add image</a>
+                                    {% if c.n %}<span class="badge bg-success"><i class="fas fa-check me-1"></i> {{ c.n }}</span>
+                                    {% else %}<span class="badge bg-warning text-dark"><i class="fas fa-xmark me-1"></i> none</span>{% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin_exercise_images', exercise=c.label, q=q) }}#add"><i class="fas fa-plus me-1"></i> {{ 'Add another' if c.n else 'Add image' }}</a>
                                 </td>
                             </tr>
                             {% else %}
-                            <tr><td colspan="3" class="text-center text-success py-4"><i class="fas fa-circle-check me-1"></i> كل التمارين ليها صور.</td></tr>
+                            <tr><td colspan="4" class="text-center text-muted py-4">{% if show == 'without' and not q %}<span class="text-success"><i class="fas fa-circle-check me-1"></i> كل التمارين ليها صور.</span>{% else %}لا يوجد تمارين مطابقة.{% endif %}</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
-                {% if missing_total > missing|length %}<div class="p-3 small text-muted">بيتعرض أول {{ missing|length }}. استخدم البحث لتضييق القائمة.</div>{% endif %}
+                {% if catalog_shown > catalog|length %}<div class="p-3 small text-muted">بيتعرض أول {{ catalog|length }} من {{ catalog_shown }}. استخدم البحث لتضييق القائمة.</div>{% endif %}
             </div>
         </div>
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='ui.js') }}" defer></script>
 </body>
 </html>

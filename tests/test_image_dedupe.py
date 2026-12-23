@@ -90,3 +90,28 @@ def test_dedupe_tool_preview_then_apply(client, make_user, ctx):
     left = ctx.db.session.query(ExerciseImage).order_by(ExerciseImage.sort_order).all()
     assert len(left) == 2 and [i.sort_order for i in left] == [0, 1]
     assert {i.exercise_label for i in left} == {"Gluteal Bridges"} and {i.exercise_key for i in left} == {"gluteal bridges"}
+
+
+def test_coverage_list_filters_and_csv(client, make_user, ctx):
+    make_user(email="admin@example.com", is_admin=True)
+    login(client, email="admin@example.com")
+    html = ("<h4>Phase 1</h4><ul><li><b>Pelvic Tilts</b><span>x</span><i>10</i></li>"
+            "<li><b>Gluteal Bridges</b><span>y</span><i>5</i></li></ul>")
+    ctx.db.session.add(ctx.Protocol(disease_name="Cov", keywords="cov", exercises_list=html))
+    ctx.db.session.commit()
+    _upload(client, [("004 Gluteal Bridges.png", _enc(_art("a"), "PNG"))])
+    page = client.get("/admin/exercise-images?show=without").get_data(as_text=True)
+    without = page.split('id="coverage"')[1]
+    assert "Pelvic Tilts" in without and "Gluteal Bridges" not in without
+    with_ = client.get("/admin/exercise-images?show=with").get_data(as_text=True).split('id="coverage"')[1]
+    assert "Gluteal Bridges" in with_ and "Pelvic Tilts" not in with_
+    csv_ = client.get("/admin/exercise-images/coverage.csv?show=without").get_data(as_text=True)
+    assert "Pelvic Tilts,1,0,missing" in csv_ and "Gluteal" not in csv_
+    r = client.get("/admin/exercise-images/coverage.csv")
+    assert r.status_code == 200 and "Gluteal Bridges,1,1,has image" in r.get_data(as_text=True)
+
+
+def test_coverage_requires_admin(client, make_user):
+    make_user(email="u@example.com")
+    login(client, email="u@example.com")
+    assert client.get("/admin/exercise-images/coverage.csv").status_code in (302, 403)

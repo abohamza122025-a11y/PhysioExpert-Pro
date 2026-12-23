@@ -311,33 +311,80 @@ def _upload_batches():
     return [(str(d), n) for d, n in rows if d]
 
 
-def _render_admin_images(q='', prefill='', report=None):
+def _coverage_catalog(rows=None):
+    """كل التمارين اللي في البروتوكولات + عدد صورها: [ {label, uses, n, img_id} ] (الناقصة الأول)."""
+    if rows is None:
+        rows = (ExerciseImage.query.with_entities(ExerciseImage.id, ExerciseImage.exercise_label, ExerciseImage.aliases)
+                .order_by(ExerciseImage.sort_order, ExerciseImage.id).all())
+    counts, first = {}, {}
+    for r in rows:
+        for k in _image_keys(r.exercise_label, r.aliases):
+            counts[k] = counts.get(k, 0) + 1
+            first.setdefault(k, r.id)
+    cat = [dict(label=lbl, uses=cnt, n=counts.get(k, 0), img_id=first.get(k))
+           for k, (lbl, cnt) in collect_exercise_names().items()]
+    cat.sort(key=lambda c: (c['n'] > 0, -c['uses'], c['label'].lower()))
+    return cat
+
+
+def _render_admin_images(q='', prefill='', report=None, show='all'):
     qk = q.casefold()
     rows = (ExerciseImage.query.with_entities(ExerciseImage.id, ExerciseImage.exercise_label, ExerciseImage.aliases,
             ExerciseImage.caption, ExerciseImage.sort_order, ExerciseImage.size_kb, ExerciseImage.updated_at)
             .order_by(ExerciseImage.exercise_label, ExerciseImage.sort_order, ExerciseImage.id).all())
-    names = collect_exercise_names()
-    have, images = set(), []
+    images = []
     for r in rows:
-        have |= _image_keys(r.exercise_label, r.aliases)
         item = dict(id=r.id, label=r.exercise_label, aliases=r.aliases or '', caption=r.caption or '',
                     order=r.sort_order or 0, size_kb=r.size_kb or 0, updated=r.updated_at,
                     url=url_for('exercise_image_file', image_id=r.id, v=int(r.updated_at.timestamp()) if r.updated_at else 0))
         if not qk or qk in f"{item['label']} {item['aliases']} {item['caption']}".casefold():
             images.append(item)
-    missing_all = sorted(((lbl, cnt) for k, (lbl, cnt) in names.items() if k not in have), key=lambda x: (-x[1], x[0].lower()))
-    covered = sum(1 for k in names if k in have)
-    missing = [m for m in missing_all if not qk or qk in m[0].casefold()]
-    return render_template('admin_exercise_images.html', images=images, missing=missing[:400], missing_total=len(missing_all),
-                           total=len(names), covered=covered, prefill=prefill, q=q, report=report,
-                           exercise_names=sorted({v[0] for v in names.values()}, key=str.lower),
+    catalog = _coverage_catalog(rows)
+    total = len(catalog)
+    with_n = sum(1 for c in catalog if c['n'])
+    show = show if show in ('all', 'with', 'without') else 'all'
+    view = [c for c in catalog
+            if (not qk or qk in c['label'].casefold())
+            and (show == 'all' or (show == 'with') == bool(c['n']))]
+    for c in view:
+        if c['img_id']:
+            c['thumb'] = url_for('exercise_image_file', image_id=c['img_id'])
+    return render_template('admin_exercise_images.html', images=images, catalog=view[:1000], catalog_shown=len(view),
+                           show=show, with_total=with_n, without_total=total - with_n,
+                           total=total, covered=with_n, prefill=prefill, q=q, report=report,
+                           exercise_names=sorted({c['label'] for c in catalog}, key=str.lower),
                            batches=_upload_batches())
+
+
+@app.route('/admin/exercise-images/coverage.csv', endpoint='admin_exercise_coverage_csv')
+@admin_required
+def admin_exercise_coverage_csv():
+    """قائمة التمارين (كلها / اللي ليها صور / اللي ملهاش) كملف CSV يتفتح في Excel."""
+    import csv
+    from flask import Response
+    show = request.args.get('show', 'all')
+    out = BytesIO()
+    out.write(b'\xef\xbb\xbf')
+    import io as _io
+    sio = _io.StringIO()
+    w = csv.writer(sio)
+    w.writerow(['exercise', 'used_in_protocols', 'images', 'status'])
+    for c in _coverage_catalog():
+        if show == 'without' and c['n']:
+            continue
+        if show == 'with' and not c['n']:
+            continue
+        w.writerow([c['label'], c['uses'], c['n'], 'has image' if c['n'] else 'missing'])
+    out.write(sio.getvalue().encode('utf-8'))
+    return Response(out.getvalue(), mimetype='text/csv; charset=utf-8',
+                    headers={'Content-Disposition': f'attachment; filename=exercise_images_{show}.csv'})
 
 
 @app.route('/admin/exercise-images')
 @admin_required
 def admin_exercise_images():
-    return _render_admin_images((request.args.get('q') or '').strip(), (request.args.get('exercise') or '').strip()[:250])
+    return _render_admin_images((request.args.get('q') or '').strip(), (request.args.get('exercise') or '').strip()[:250],
+                                show=request.args.get('show', 'all'))
 
 
 class _ZipMember:
