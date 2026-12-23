@@ -356,6 +356,53 @@ def _render_admin_images(q='', prefill='', report=None, show='all'):
                            batches=_upload_batches())
 
 
+@app.route('/admin/exercise-images/download', endpoint='admin_download_exercise_images')
+@admin_required
+def admin_download_exercise_images():
+    """ZIP فيه كل صور التمارين بس (من غير قاعدة البيانات). الأسماء بنفس نظام الرفع (Name.webp, Name__2.webp)
+    فنفس الملف ينفع يترفع تاني من صفحة الرفع. مع index.csv فيه الاسم والأسماء البديلة والتعليق."""
+    import csv
+    import io as _io
+    import tempfile
+    import zipfile
+    from types import SimpleNamespace
+    ext = {'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg'}
+    rows = (db.session.query(ExerciseImage.id, ExerciseImage.exercise_label, ExerciseImage.aliases, ExerciseImage.caption,
+                             ExerciseImage.sort_order, ExerciseImage.mime, ExerciseImage.storage_key)
+            .order_by(ExerciseImage.exercise_label, ExerciseImage.sort_order, ExerciseImage.id).all())
+    tmp = tempfile.TemporaryFile()
+    used, per_label, index, problems = set(), {}, [], []
+    with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_STORED) as z:          # الصور مضغوطة أصلًا: التخزين أسرع
+        for r in rows:
+            try:
+                blob = _image_bytes_light(r.id, r.storage_key)
+            except Exception:
+                blob = None
+            if not blob:
+                problems.append(f"#{r.id} {r.exercise_label}: file missing")
+                continue
+            base = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', '-', r.exercise_label or f'image-{r.id}').strip(' .-')[:120] or f'image-{r.id}'
+            n = per_label[base] = per_label.get(base, 0) + 1
+            name = f"{base}.{ext.get(r.mime, 'bin')}" if n == 1 else f"{base}__{n}.{ext.get(r.mime, 'bin')}"
+            while name.lower() in used:
+                n = per_label[base] = per_label[base] + 1
+                name = f"{base}__{n}.{ext.get(r.mime, 'bin')}"
+            used.add(name.lower())
+            z.writestr(name, blob)
+            index.append([name, r.exercise_label, r.aliases or '', r.caption or '', r.sort_order or 0])
+        sio = _io.StringIO()
+        w = csv.writer(sio)
+        w.writerow(['file', 'exercise', 'aliases', 'caption', 'order'])
+        w.writerows(index)
+        z.writestr('index.csv', '\ufeff' + sio.getvalue())
+        if problems:
+            z.writestr('problems.txt', "\n".join(problems))
+    tmp.seek(0)
+    app.logger.info("Exercise images ZIP downloaded: %d files, %d problems, by %s", len(index), len(problems), current_user.email)
+    return send_file(tmp, mimetype='application/zip', as_attachment=True,
+                     download_name=f"exercise_images_{datetime.now():%Y-%m-%d_%H%M}.zip")
+
+
 @app.route('/admin/exercise-images/coverage.csv', endpoint='admin_exercise_coverage_csv')
 @admin_required
 def admin_exercise_coverage_csv():
@@ -714,52 +761,88 @@ def admin_delete_image_batch():
     return _exercise_images_redirect()
 
 
+DEDUPE_TIME_BUDGET = 60     # ثواني (gunicorn timeout = 120): بعدها نوقف ونكمّل في الضغطة اللي بعدها
+
+
+def _image_bytes_light(image_id, storage_key):
+    """بايتات صورة واحدة من غير ما نحمّل كل الصفوف في الذاكرة."""
+    from types import SimpleNamespace
+    if storage_key:
+        return storage.load(SimpleNamespace(storage_key=storage_key, data=None))
+    return db.session.query(ExerciseImage.data).filter(ExerciseImage.id == image_id).scalar()
+
+
 @app.route('/admin/exercise-images/dedupe', methods=['POST'], endpoint='admin_dedupe_exercise_images')
 @admin_required
 def admin_dedupe_exercise_images():
     """تنظيف الصور اللي اترفعت قبل كده: (1) يشيل رقم الترتيب من أول الاسم ("004 Gluteal Bridges")
-    ويربطها بالتمرين الصح، (2) يمسح الصور المكررة (نفس الشكل) ويسيب الأقدم. بدون كلمة DELETE = معاينة بس."""
+    ويربطها بالتمرين الصح، (2) يمسح الصور المكررة (نفس الشكل) ويسيب الأقدم.
+    بدون كلمة DELETE = معاينة بس. شغّال على دفعات صغيرة في الذاكرة، ولو الوقت خلص كرر الضغط."""
     apply_ = (request.form.get('confirm') or '').strip() == 'DELETE'
-    imgs = (ExerciseImage.query.order_by(ExerciseImage.sort_order, ExerciseImage.id).all())
+    light = (db.session.query(ExerciseImage.id, ExerciseImage.exercise_key, ExerciseImage.exercise_label,
+                              ExerciseImage.storage_key, ExerciseImage.sort_order)
+             .order_by(ExerciseImage.sort_order, ExerciseImage.id).all())
     names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
-    kept, drop, relabel, unreadable = {}, [], 0, 0
-    for img in imgs:
-        new_label = strip_number_prefix(img.exercise_label)
+    groups, relabel = {}, 0
+    for r in light:
+        new_label = strip_number_prefix(r.exercise_label)
         key = ex_key(new_label)
-        if new_label != img.exercise_label:
+        groups.setdefault(key, []).append((r, new_label))
+        if new_label != r.exercise_label:
             relabel += 1
-            if apply_:
-                img.exercise_label = new_label
-                img.exercise_key = key
-                img.aliases = ' | '.join(a for a in aliases_for(new_label, names) if ex_key(a) != key)[:2000]
-        try:
-            h = visual_hash(storage.load(img))
-        except Exception:
-            h = None
-        if h is None:
-            unreadable += 1
+    started = time.monotonic()
+    drop_total = checked_keys = unreadable = 0
+    stopped = False
+    relabeled_now = 0
+    for key, items in sorted(groups.items()):
+        if time.monotonic() - started > DEDUPE_TIME_BUDGET:
+            stopped = True
+            break
+        checked_keys += 1
+        drop_ids, drop_keys, hashes = [], [], []
+        if len(items) > 1:                                  # تمرين بصورة واحدة مفيهوش تكرار: مفيش داعي نفك الصورة
+            for r, _lbl in items:
+                try:
+                    h = visual_hash(_image_bytes_light(r.id, r.storage_key))
+                except Exception:
+                    h = None
+                if h is None:
+                    unreadable += 1
+                    continue
+                if any(is_visual_duplicate(h, k) for k in hashes):
+                    drop_ids.append(r.id); drop_keys.append(r.storage_key)
+                else:
+                    hashes.append(h)
+        drop_total += len(drop_ids)
+        if not apply_:
             continue
-        group = kept.setdefault(key, [])
-        if any(is_visual_duplicate(h, k) for k in group):
-            drop.append(img)
-        else:
-            group.append(h)
+        keep = [(r, lbl) for r, lbl in items if r.id not in set(drop_ids)]
+        for n, (r, lbl) in enumerate(keep):
+            vals = {'sort_order': n}
+            if lbl != r.exercise_label:
+                vals.update(exercise_label=lbl, exercise_key=key,
+                            aliases=' | '.join(a for a in aliases_for(lbl, names) if ex_key(a) != key)[:2000])
+                relabeled_now += 1
+            if vals['sort_order'] != (r.sort_order or 0) or len(vals) > 1:
+                ExerciseImage.query.filter(ExerciseImage.id == r.id).update(vals, synchronize_session=False)
+        if drop_ids:
+            ExerciseImage.query.filter(ExerciseImage.id.in_(drop_ids)).delete(synchronize_session=False)
+        db.session.commit()
+        for k in drop_keys:
+            storage.delete_key(k, app.logger)
     if not apply_:
-        flash(f'Preview only - {relabel} image(s) have a number prefix to clean and {len(drop)} duplicate(s) found out of {len(imgs)}. '
-              f'Type DELETE and press the button to apply.' + (f' ({unreadable} unreadable skipped.)' if unreadable else ''), 'info')
-        return _exercise_images_redirect()
-    keys = [i.storage_key for i in drop]
-    for i in drop:
-        db.session.delete(i)
-    db.session.flush()
-    for k in {ex_key(strip_number_prefix(i.exercise_label)) for i in imgs}:        # رتّب الصور المتبقية 0,1,2...
-        for n, img in enumerate(ExerciseImage.query.filter_by(exercise_key=k).order_by(ExerciseImage.sort_order, ExerciseImage.id).all()):
-            img.sort_order = n
-    db.session.commit()
-    for k in keys:
-        storage.delete_key(k, app.logger)
-    app.logger.warning("exercise image cleanup: relabeled %d, removed %d duplicates, by %s", relabel, len(drop), current_user.email)
-    flash(f'Done: {relabel} name(s) cleaned, {len(drop)} duplicate image(s) removed.', 'warning')
+        msg = (f'Preview only - {relabel} image(s) have a number prefix to clean and {drop_total} duplicate(s) found '
+               f'in {checked_keys} of {len(groups)} exercises. Type DELETE and press the button to apply.')
+        if stopped:
+            msg += ' (Time limit reached: the preview covers only part of the list; applying works in rounds.)'
+    else:
+        app.logger.warning("exercise image cleanup: relabeled %d, removed %d duplicates, by %s", relabeled_now, drop_total, current_user.email)
+        msg = f'Done so far: {relabeled_now} name(s) cleaned, {drop_total} duplicate image(s) removed.'
+        if stopped:
+            msg += f' Stopped at the time limit ({checked_keys} of {len(groups)} exercises checked) - press again to continue.'
+    if unreadable:
+        msg += f' ({unreadable} unreadable image(s) skipped.)'
+    flash(msg, 'warning' if apply_ else 'info')
     return _exercise_images_redirect()
 
 

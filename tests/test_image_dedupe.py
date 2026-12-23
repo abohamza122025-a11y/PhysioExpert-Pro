@@ -115,3 +115,48 @@ def test_coverage_requires_admin(client, make_user):
     make_user(email="u@example.com")
     login(client, email="u@example.com")
     assert client.get("/admin/exercise-images/coverage.csv").status_code in (302, 403)
+
+
+def test_cleanup_stops_at_time_budget_and_continues(client, make_user, ctx, monkeypatch):
+    import images
+    from models import ExerciseImage
+    make_user(email="admin@example.com", is_admin=True)
+    login(client, email="admin@example.com")
+    ctx.db.session.add(ExerciseImage(exercise_key="004 breathing exercises", exercise_label="004 Breathing Exercises",
+                                     mime="image/webp", data=_enc(_art("a"), "WEBP"), size_kb=5, sort_order=0))
+    ctx.db.session.commit()
+    monkeypatch.setattr(images, "DEDUPE_TIME_BUDGET", -1)
+    r = client.post("/admin/exercise-images/dedupe", data={"csrf_token": csrf_token(client), "confirm": "DELETE"}, follow_redirects=True)
+    assert b"press again" in r.data
+    assert ctx.db.session.query(ExerciseImage).one().exercise_label == "004 Breathing Exercises"     # ما اتلمسش
+    monkeypatch.setattr(images, "DEDUPE_TIME_BUDGET", 60)
+    client.post("/admin/exercise-images/dedupe", data={"csrf_token": csrf_token(client), "confirm": "DELETE"})
+    row = ctx.db.session.query(ExerciseImage).one()
+    assert row.exercise_label == "Breathing Exercises" and row.exercise_key == "breathing exercises"
+
+
+def test_download_all_images_zip(client, make_user, ctx):
+    import zipfile
+    from models import ExerciseImage
+    make_user(email="admin@example.com", is_admin=True)
+    login(client, email="admin@example.com")
+    for n, pose in enumerate(["a", "b"]):
+        ctx.db.session.add(ExerciseImage(exercise_key="gluteal bridges", exercise_label="Gluteal Bridges", mime="image/webp",
+                                         data=_enc(_art(pose), "WEBP"), size_kb=5, sort_order=n, caption="cap"))
+    ctx.db.session.add(ExerciseImage(exercise_key="side plank", exercise_label="Side/Plank: (Modified)", mime="image/png",
+                                     data=_enc(_art("a"), "PNG"), size_kb=5, sort_order=0))
+    ctx.db.session.commit()
+    r = client.get("/admin/exercise-images/download")
+    assert r.status_code == 200 and r.mimetype == "application/zip"
+    z = zipfile.ZipFile(io.BytesIO(r.data))
+    names = sorted(z.namelist())
+    assert "Gluteal Bridges.webp" in names and "Gluteal Bridges__2.webp" in names and "index.csv" in names
+    assert any(n.startswith("Side-Plank") and n.endswith(".png") for n in names)
+    assert "Gluteal Bridges__2.webp" in z.read("index.csv").decode("utf-8-sig")
+    assert Image.open(io.BytesIO(z.read("Gluteal Bridges.webp"))).size == (800, 600)
+
+
+def test_download_all_images_requires_admin(client, make_user):
+    make_user(email="u@example.com")
+    login(client, email="u@example.com")
+    assert client.get("/admin/exercise-images/download").status_code in (302, 403)
