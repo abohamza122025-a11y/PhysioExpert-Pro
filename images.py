@@ -402,6 +402,10 @@ def admin_bulk_exercise_images():
             sha = hashlib.sha1(member_bytes).hexdigest()
             if sha in seen_hashes:      # اترفعت قبل كده: نتخطاها من غير ترميز (سريع)
                 row_info.update(status='skipped', note='already uploaded'); skipped += 1; report.append(row_info); continue
+            if preview:                 # المعاينة بتطابق الأسماء بس، من غير ترميز (سريعة حتى لو ZIP كبير)
+                key = ex_key(label)
+                al = [a for a in aliases_for(label, names) if ex_key(a) != key]
+                row_info.update(aliases=al, status='preview'); report.append(row_info); continue
             raw, mime = process_exercise_image(_ZipMember(fname, member_bytes))
         except ValueError as exc:
             row_info.update(status='error', note=str(exc)); failed += 1; report.append(row_info); continue
