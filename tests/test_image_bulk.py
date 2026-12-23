@@ -132,3 +132,31 @@ def test_delete_upload_batch_by_day(A, ctx, client, make_user):
     left = A.ExerciseImage.query.all()
     assert [i.exercise_key for i in left] == ['k0']
     assert b'Delete an upload batch' in client.get('/admin/exercise-images').data
+
+
+def test_reupload_skips_by_hash_without_reencoding(A, ctx, client, make_user, monkeypatch):
+    import io, zipfile
+    from PIL import Image
+    from conftest import csrf_token, login
+    make_user(email='o@example.com', is_admin=True)
+    login(client, 'o@example.com')
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w') as z:
+        for n in ('Alpha Move', 'Beta Move'):
+            b = io.BytesIO(); Image.new('RGB', (40, 40), (n == 'Alpha Move' and 200 or 20, 50, 90)).save(b, 'PNG')
+            z.writestr(f'{n}.png', b.getvalue())
+    data = buf.getvalue()
+    t = csrf_token(client)
+    r = client.post('/admin/exercise-images/bulk', data={'csrf_token': t, 'archive': (io.BytesIO(data), 'a.zip')},
+                    content_type='multipart/form-data')
+    assert b'2 added' in r.data
+    assert A.BulkImageHash.query.count() == 2
+    import images
+    calls = []
+    real = images.process_exercise_image
+    monkeypatch.setattr(images, 'process_exercise_image', lambda *a, **k: (calls.append(1), real(*a, **k))[1])
+    r = client.post('/admin/exercise-images/bulk', data={'csrf_token': t, 'archive': (io.BytesIO(data), 'a.zip')},
+                    content_type='multipart/form-data')
+    assert b'0 added, 2 skipped' in r.data
+    assert not calls          # ما اتعملش ترميز تاني
+    assert A.ExerciseImage.query.count() == 2

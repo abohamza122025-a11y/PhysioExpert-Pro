@@ -1,4 +1,5 @@
 """صور الإلكترود وصور التمارين."""
+import hashlib
 import os
 import re
 import time
@@ -34,7 +35,7 @@ from clinical_rules import _norm_name
 from core import CLINICAL_MODELS, app, db
 from image_match import aliases_for, clean_label_from_filename, split_aliases
 import storage
-from models import ElectrodeImage, ExerciseImage, Protocol, SiteSetting, admin_required
+from models import BulkImageHash, ElectrodeImage, ExerciseImage, Protocol, SiteSetting, admin_required
 from excel_io import exercises_to_rows
 
 
@@ -349,7 +350,7 @@ class _ZipMember:
 BULK_MAX_FILES = 150
 BULK_MAX_MEMBER = 8 * 1024 * 1024
 BULK_MAX_TOTAL = 200 * 1024 * 1024
-BULK_TIME_BUDGET = 70       # ثواني: بعدها نوقف ونكمل في رفعة تانية (الصور اللي اترفعت بتتخطى)
+BULK_TIME_BUDGET = 45       # ثواني: بعدها نوقف ونكمل في رفعة تانية (الصور اللي اترفعت بتتخطى)
 _IMG_EXT = ('.jpg', '.jpeg', '.png', '.webp')
 
 
@@ -379,6 +380,8 @@ def admin_bulk_exercise_images():
         return redirect(url_for('admin_exercise_images'))
     names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
     existing = {(r.exercise_key, r.size_kb) for r in db.session.query(ExerciseImage.exercise_key, ExerciseImage.size_kb).all()}
+    seen_hashes = {h for (h,) in db.session.query(BulkImageHash.sha1)
+                   .join(ExerciseImage, ExerciseImage.id == BulkImageHash.image_id).all()}
     report, created = [], []
     added = skipped = failed = 0
     started = time.monotonic()
@@ -395,7 +398,11 @@ def admin_bulk_exercise_images():
         if m.file_size > BULK_MAX_MEMBER:
             row_info.update(status='error', note='over 8 MB'); failed += 1; report.append(row_info); continue
         try:
-            raw, mime = process_exercise_image(_ZipMember(fname, zf.read(m)))
+            member_bytes = zf.read(m)
+            sha = hashlib.sha1(member_bytes).hexdigest()
+            if sha in seen_hashes:      # اترفعت قبل كده: نتخطاها من غير ترميز (سريع)
+                row_info.update(status='skipped', note='already uploaded'); skipped += 1; report.append(row_info); continue
+            raw, mime = process_exercise_image(_ZipMember(fname, member_bytes))
         except ValueError as exc:
             row_info.update(status='error', note=str(exc)); failed += 1; report.append(row_info); continue
         key = ex_key(label)
@@ -413,6 +420,8 @@ def admin_bulk_exercise_images():
             storage.store_new(row, raw, mime, 'exercise', created)
             db.session.add(row)
             db.session.flush()
+            db.session.add(BulkImageHash(sha1=sha, image_id=row.id))
+            seen_hashes.add(sha)
             existing.add((key, size_kb))
             row_info.update(status='added'); added += 1
             if added % 8 == 0:

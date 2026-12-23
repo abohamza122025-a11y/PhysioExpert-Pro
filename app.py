@@ -71,6 +71,7 @@ from models import (  # noqa: F401
     SearchLog,
     PrintEvent,
     UserSession,
+    BulkImageHash,
     AIProtocol,
     AIUsage,
     ElectrodeImage,

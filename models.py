@@ -324,3 +324,11 @@ class PrintEvent(db.Model):
     title = db.Column(db.String(200))
     outcome = db.Column(db.String(40), default='allowed')
     created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+
+class BulkImageHash(db.Model):
+    """بصمة الملف الأصلي لكل صورة اتضافت بالـ ZIP، عشان إعادة رفع نفس الـ ZIP تتخطى اللي خلص بسرعة (من غير إعادة ترميز)."""
+    __tablename__ = 'bulk_image_hash'
+    id = db.Column(db.Integer, primary_key=True)
+    sha1 = db.Column(db.String(40), index=True, nullable=False)
+    image_id = db.Column(db.Integer, index=True, nullable=False)
