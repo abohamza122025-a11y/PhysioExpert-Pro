@@ -117,9 +117,25 @@
             </div>
             {% endif %}
 
+            {# ---------- direct multi-image upload (browser converts to WebP) ---------- #}
+            <div class="card p-4 mb-4 border-start border-primary border-5" id="multi">
+                <h5 class="mb-1"><i class="fas fa-images me-2"></i> Upload images directly (no ZIP)</h5>
+                <div class="text-muted small mb-3">Pick one or many images. Each file name = the exercise name. By default your browser converts them to small WebP files first, so uploads are fast and the database stays small. Already-uploaded files are skipped.</div>
+                <input type="hidden" id="mi-csrf" value="{{ csrf_token }}">
+                <input type="hidden" id="mi-url" value="{{ url_for('admin_upload_multi_images') }}">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-7"><input type="file" id="mi-files" class="form-control" accept="image/png,image/jpeg,image/webp" multiple></div>
+                    <div class="col-md-3"><div class="form-check"><input class="form-check-input" type="checkbox" id="mi-convert" checked><label class="form-check-label" for="mi-convert">Convert to WebP in my browser</label></div></div>
+                    <div class="col-md-2"><button type="button" id="mi-go" class="btn btn-primary w-100">Upload</button></div>
+                </div>
+                <div id="mi-status" class="small mt-3 text-muted"></div>
+                <div id="mi-report" class="d-none mt-2"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>File</th><th>Result</th><th>Matched exercises</th></tr></thead><tbody id="mi-rows"></tbody></table></div></div>
+            </div>
+            <script src="{{ url_for('static', filename='multi_upload.js') }}" defer></script>
+
             {# ---------- bulk zip ---------- #}
             <div class="card p-4 mb-4 border-start border-success border-5" id="bulk">
-                <h5 class="mb-1"><i class="fas fa-file-zipper me-2"></i> Bulk upload (ZIP)</h5>
+                <h5 class="mb-1"><i class="fas fa-file-zipper me-2"></i> Bulk upload (ZIP) - for a small/medium ZIP</h5>
                 <div class="text-muted small mb-3">Each file name = the exercise name (e.g. <code>Knee Extension.jpg</code>). Images are matched automatically to the exercises in your protocols. Use <code>Name__2.jpg</code> for extra images of the same exercise.</div>
                 <form method="POST" action="{{ url_for('admin_bulk_exercise_images') }}" enctype="multipart/form-data" class="row g-3 align-items-end">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

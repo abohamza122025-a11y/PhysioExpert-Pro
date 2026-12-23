@@ -160,3 +160,27 @@ def test_reupload_skips_by_hash_without_reencoding(A, ctx, client, make_user, mo
     assert b'0 added, 2 skipped' in r.data
     assert not calls          # ما اتعملش ترميز تاني
     assert A.ExerciseImage.query.count() == 2
+
+
+def test_direct_multi_upload_json(A, ctx, client, make_user):
+    import io
+    from PIL import Image
+    from conftest import csrf_token, login
+    make_user(email='o@example.com', is_admin=True)
+    login(client, 'o@example.com')
+    t = csrf_token(client)
+    def png(c):
+        b = io.BytesIO(); Image.new('RGB', (30, 30), c).save(b, 'WEBP'); b.seek(0); return b
+    r = client.post('/admin/exercise-images/upload-multi', content_type='multipart/form-data',
+                    data={'csrf_token': t, 'images': [(png((1, 2, 3)), 'Direct One.webp'), (png((9, 9, 9)), 'Direct Two.webp')]})
+    j = r.get_json()
+    assert j['ok'] and [x['status'] for x in j['report']] == ['added', 'added']
+    again = client.post('/admin/exercise-images/upload-multi', content_type='multipart/form-data',
+                        data={'csrf_token': t, 'images': [(png((1, 2, 3)), 'Direct One.webp')]}).get_json()
+    assert again['report'][0]['status'] == 'skipped'
+    assert A.ExerciseImage.query.count() == 2
+    page = client.get('/admin/exercise-images').get_data(as_text=True)
+    assert 'Upload images directly' in page and 'multi_upload.js' in page
+    # not logged in / not admin -> no access
+    client.get('/logout')
+    assert client.post('/admin/exercise-images/upload-multi', data={'csrf_token': t}).status_code in (302, 400, 401, 403)

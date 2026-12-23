@@ -237,7 +237,7 @@ def add_security_headers(response):
     response.headers.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
     nonce = getattr(g, 'csp_nonce', '')
     response.headers.setdefault('Content-Security-Policy',
-        "default-src 'self' https: data:; img-src 'self' https: data:; "
+        "default-src 'self' https: data:; img-src 'self' https: data: blob:; "
         f"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com {_CDNS}; "
         f"script-src 'self' 'nonce-{nonce}' {_CDNS}; script-src-attr 'none'; object-src 'none'; "
         f"font-src 'self' data: https://fonts.gstatic.com {_CDNS}; "

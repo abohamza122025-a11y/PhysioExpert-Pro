@@ -347,6 +347,48 @@ class _ZipMember:
         self.stream = BytesIO(raw)
 
 
+def _ingest_one(fname, raw_in, ctx):
+    """معالجة صورة واحدة (من ZIP أو رفع مباشر): تحقق + ترميز لو لازم + ربط بالتمارين + حفظ.
+    بترجّع dict فيه status: added / skipped / preview / error."""
+    label = clean_label_from_filename(fname)
+    info = dict(file=fname, label=label, aliases=[], status='', note='')
+    if not label:
+        info.update(status='error', note='empty name'); return info
+    try:
+        sha = hashlib.sha1(raw_in).hexdigest()
+        if sha in ctx['seen']:          # اترفعت قبل كده: نتخطاها من غير ترميز (سريع)
+            info.update(status='skipped', note='already uploaded'); return info
+        key = ex_key(label)
+        if ctx['preview']:              # المعاينة بتطابق الأسماء بس، من غير ترميز
+            info.update(aliases=[a for a in aliases_for(label, ctx['names']) if ex_key(a) != key], status='preview')
+            return info
+        raw, mime = process_exercise_image(_ZipMember(fname, raw_in))
+    except ValueError as exc:
+        info.update(status='error', note=str(exc)); return info
+    size_kb = max(1, len(raw) // 1024)
+    al = [a for a in aliases_for(label, ctx['names']) if ex_key(a) != key]
+    info['aliases'] = al
+    if (key, size_kb) in ctx['existing']:
+        info.update(status='skipped', note='already uploaded'); return info
+    try:
+        base = db.session.query(func.count(ExerciseImage.id)).filter(ExerciseImage.exercise_key == key).scalar() or 0
+        row = ExerciseImage(exercise_key=key, exercise_label=label, aliases=' | '.join(al)[:2000] if al else '',
+                            caption='', sort_order=base, mime=mime, data=b"", size_kb=size_kb)
+        storage.store_new(row, raw, mime, 'exercise', ctx['created'])
+        db.session.add(row)
+        db.session.flush()
+        db.session.add(BulkImageHash(sha1=sha, image_id=row.id))
+        ctx['seen'].add(sha)
+        ctx['existing'].add((key, size_kb))
+        info.update(status='added')
+    except Exception:
+        db.session.rollback()
+        _discard_uploaded(ctx['created']); ctx['created'].clear()
+        app.logger.exception("Image ingest failed: %s", fname)
+        info.update(status='error', note='could not save')
+    return info
+
+
 BULK_MAX_FILES = 150
 BULK_MAX_MEMBER = 8 * 1024 * 1024
 BULK_MAX_TOTAL = 200 * 1024 * 1024
@@ -386,56 +428,22 @@ def admin_bulk_exercise_images():
     added = skipped = failed = 0
     started = time.monotonic()
     leftover = 0
+    ctx = dict(names=names, existing=existing, seen=seen_hashes, created=created, preview=preview)
     for m in sorted(members, key=lambda x: x.filename.lower()):
         if not preview and time.monotonic() - started > BULK_TIME_BUDGET:
             leftover += 1
             continue
         fname = m.filename.rsplit('/', 1)[-1]
-        label = clean_label_from_filename(fname)
-        row_info = dict(file=fname, label=label, aliases=[], status='', note='')
-        if not label:
-            row_info.update(status='error', note='empty name'); failed += 1; report.append(row_info); continue
         if m.file_size > BULK_MAX_MEMBER:
-            row_info.update(status='error', note='over 8 MB'); failed += 1; report.append(row_info); continue
-        try:
-            member_bytes = zf.read(m)
-            sha = hashlib.sha1(member_bytes).hexdigest()
-            if sha in seen_hashes:      # اترفعت قبل كده: نتخطاها من غير ترميز (سريع)
-                row_info.update(status='skipped', note='already uploaded'); skipped += 1; report.append(row_info); continue
-            if preview:                 # المعاينة بتطابق الأسماء بس، من غير ترميز (سريعة حتى لو ZIP كبير)
-                key = ex_key(label)
-                al = [a for a in aliases_for(label, names) if ex_key(a) != key]
-                row_info.update(aliases=al, status='preview'); report.append(row_info); continue
-            raw, mime = process_exercise_image(_ZipMember(fname, member_bytes))
-        except ValueError as exc:
-            row_info.update(status='error', note=str(exc)); failed += 1; report.append(row_info); continue
-        key = ex_key(label)
-        size_kb = max(1, len(raw) // 1024)
-        al = [a for a in aliases_for(label, names) if ex_key(a) != key]
-        row_info['aliases'] = al
-        if (key, size_kb) in existing:
-            row_info.update(status='skipped', note='already uploaded'); skipped += 1; report.append(row_info); continue
-        if preview:
-            row_info.update(status='preview'); report.append(row_info); continue
-        try:
-            base = db.session.query(func.count(ExerciseImage.id)).filter(ExerciseImage.exercise_key == key).scalar() or 0
-            row = ExerciseImage(exercise_key=key, exercise_label=label, aliases=' | '.join(al)[:2000] if al else '',
-                                caption='', sort_order=base, mime=mime, data=b"", size_kb=size_kb)
-            storage.store_new(row, raw, mime, 'exercise', created)
-            db.session.add(row)
-            db.session.flush()
-            db.session.add(BulkImageHash(sha1=sha, image_id=row.id))
-            seen_hashes.add(sha)
-            existing.add((key, size_kb))
-            row_info.update(status='added'); added += 1
-            if added % 8 == 0:
-                db.session.commit(); created.clear()
-        except Exception:
-            db.session.rollback()
-            _discard_uploaded(created); created.clear()
-            app.logger.exception("Bulk exercise image failed: %s", fname)
-            row_info.update(status='error', note='could not save'); failed += 1
+            report.append(dict(file=fname, label=clean_label_from_filename(fname), aliases=[], status='error', note='over 8 MB'))
+            failed += 1
+            continue
+        row_info = _ingest_one(fname, zf.read(m), ctx)
         report.append(row_info)
+        st = row_info['status']
+        added += st == 'added'; skipped += st == 'skipped'; failed += st == 'error'
+        if st == 'added' and added % 8 == 0:
+            db.session.commit(); created.clear()
     if not preview:
         try:
             db.session.commit()
@@ -453,6 +461,44 @@ def admin_bulk_exercise_images():
         flash(msg, 'success' if not (failed or leftover) else 'warning')
     return _render_admin_images(report=report)
 
+
+
+MULTI_MAX_FILES = 12
+
+
+@app.route('/admin/exercise-images/upload-multi', methods=['POST'], endpoint='admin_upload_multi_images')
+@admin_required
+def admin_upload_multi_images():
+    """رفع صور مباشرة (من غير ZIP) على دفعات صغيرة؛ بيرجّع JSON. المتصفح بيحوّل الصور WebP قبل الرفع."""
+    from flask import jsonify
+    files = [f for f in request.files.getlist('images') if f and f.filename]
+    if not files:
+        return jsonify(ok=False, error='No files'), 400
+    if len(files) > MULTI_MAX_FILES:
+        return jsonify(ok=False, error=f'Max {MULTI_MAX_FILES} files per request'), 400
+    names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
+    existing = {(r.exercise_key, r.size_kb) for r in db.session.query(ExerciseImage.exercise_key, ExerciseImage.size_kb).all()}
+    seen = {h for (h,) in db.session.query(BulkImageHash.sha1).join(ExerciseImage, ExerciseImage.id == BulkImageHash.image_id).all()}
+    created = []
+    ctx = dict(names=names, existing=existing, seen=seen, created=created, preview=False)
+    started = time.monotonic()
+    report = []
+    for f in files:
+        fname = f.filename.rsplit('/', 1)[-1]
+        if time.monotonic() - started > BULK_TIME_BUDGET:
+            report.append(dict(file=fname, label=clean_label_from_filename(fname), aliases=[], status='retry', note='time limit - send again'))
+            continue
+        raw = f.stream.read(BULK_MAX_MEMBER + 1)
+        if len(raw) > BULK_MAX_MEMBER:
+            report.append(dict(file=fname, label=clean_label_from_filename(fname), aliases=[], status='error', note='over 8 MB')); continue
+        report.append(_ingest_one(fname, raw, ctx))
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback(); _discard_uploaded(created)
+        app.logger.exception("Multi image commit failed")
+        return jsonify(ok=False, error='Unable to save the images.'), 500
+    return jsonify(ok=True, report=report)
 
 
 @app.route('/admin/exercise-images/add', methods=['POST'], endpoint='admin_add_exercise_image')
