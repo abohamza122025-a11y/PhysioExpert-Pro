@@ -33,7 +33,7 @@ from flask_mail import Message as MailMessage
 
 from clinical_rules import _norm_name
 from core import CLINICAL_MODELS, app, db
-from image_match import aliases_for, clean_label_from_filename, split_aliases
+from image_match import aliases_for, clean_label_from_filename, split_aliases, strip_number_prefix
 import storage
 from models import BulkImageHash, ElectrodeImage, ExerciseImage, Protocol, SiteSetting, admin_required
 from excel_io import exercises_to_rows
@@ -347,6 +347,54 @@ class _ZipMember:
         self.stream = BytesIO(raw)
 
 
+# ---------- كشف التكرار بالشكل (مش بحجم الملف): نفس الصورة بعد ضغط مختلف تتعرف ----------
+DUP_HASH_SIZE = 16          # شبكة 16x16 = 256 بت
+DUP_MAX_BITS = 14           # فرق أقل من ~5% = نفس الصورة (إعادة ضغط/تغيير حجم)
+
+
+def visual_hash(raw):
+    """بصمة بصرية (dHash) للصورة. بترجع None لو Pillow مش موجود أو الصورة مش مقروءة."""
+    try:
+        from PIL import Image, ImageOps
+        im = ImageOps.exif_transpose(Image.open(BytesIO(raw)))
+        if im.mode in ('RGBA', 'LA', 'P'):
+            im = im.convert('RGBA')
+            bg = Image.new('RGB', im.size, (255, 255, 255))
+            bg.paste(im, mask=im.split()[-1])
+            im = bg
+        n = DUP_HASH_SIZE
+        im = im.convert('L').resize((n + 1, n), Image.LANCZOS)
+        px = list(im.getdata())
+        bits = 0
+        for y in range(n):
+            row = px[y * (n + 1):(y + 1) * (n + 1)]
+            for x in range(n):
+                bits = (bits << 1) | (1 if row[x] > row[x + 1] + 3 else 0)   # +3: يتجاهل ضوضاء الضغط
+        return bits
+    except Exception:
+        return None
+
+
+def is_visual_duplicate(h1, h2):
+    return h1 is not None and h2 is not None and bin(h1 ^ h2).count('1') <= DUP_MAX_BITS
+
+
+def _known_hashes(ctx, key):
+    """بصمات الصور الموجودة فعلًا لنفس التمرين (بتتحسب مرة واحدة لكل تمرين في الرفعة)."""
+    cache = ctx.setdefault('vh', {})
+    if key not in cache:
+        hashes = []
+        for img in ExerciseImage.query.filter(ExerciseImage.exercise_key == key).all():
+            try:
+                h = visual_hash(storage.load(img))
+            except Exception:
+                h = None
+            if h is not None:
+                hashes.append(h)
+        cache[key] = hashes
+    return cache[key]
+
+
 def _ingest_one(fname, raw_in, ctx):
     """معالجة صورة واحدة (من ZIP أو رفع مباشر): تحقق + ترميز لو لازم + ربط بالتمارين + حفظ.
     بترجّع dict فيه status: added / skipped / preview / error."""
@@ -368,7 +416,12 @@ def _ingest_one(fname, raw_in, ctx):
     size_kb = max(1, len(raw) // 1024)
     al = [a for a in aliases_for(label, ctx['names']) if ex_key(a) != key]
     info['aliases'] = al
-    if (key, size_kb) in ctx['existing']:
+    vh = visual_hash(raw)
+    if vh is not None:
+        # الحكم بالشكل: نفس الصورة بأي حجم/ضغط = مكررة، وصورتين مختلفتين بنفس الحجم = مش مكررة
+        if any(is_visual_duplicate(vh, h) for h in _known_hashes(ctx, key)):
+            info.update(status='skipped', note='same picture already uploaded for this exercise'); return info
+    elif (key, size_kb) in ctx['existing']:      # بدون Pillow: الحل القديم (الحجم بالكيلوبايت)
         info.update(status='skipped', note='already uploaded'); return info
     try:
         base = db.session.query(func.count(ExerciseImage.id)).filter(ExerciseImage.exercise_key == key).scalar() or 0
@@ -380,6 +433,8 @@ def _ingest_one(fname, raw_in, ctx):
         db.session.add(BulkImageHash(sha1=sha, image_id=row.id))
         ctx['seen'].add(sha)
         ctx['existing'].add((key, size_kb))
+        if vh is not None:
+            _known_hashes(ctx, key).append(vh)
         info.update(status='added')
     except Exception:
         db.session.rollback()
@@ -609,6 +664,55 @@ def admin_delete_image_batch():
         storage.delete_key(k, app.logger)
     app.logger.warning("exercise image batch %s deleted (%d) by %s", day, len(imgs), current_user.email)
     flash(f'Deleted {len(imgs)} image(s) uploaded on {day}.', 'warning')
+    return _exercise_images_redirect()
+
+
+@app.route('/admin/exercise-images/dedupe', methods=['POST'], endpoint='admin_dedupe_exercise_images')
+@admin_required
+def admin_dedupe_exercise_images():
+    """تنظيف الصور اللي اترفعت قبل كده: (1) يشيل رقم الترتيب من أول الاسم ("004 Gluteal Bridges")
+    ويربطها بالتمرين الصح، (2) يمسح الصور المكررة (نفس الشكل) ويسيب الأقدم. بدون كلمة DELETE = معاينة بس."""
+    apply_ = (request.form.get('confirm') or '').strip() == 'DELETE'
+    imgs = (ExerciseImage.query.order_by(ExerciseImage.sort_order, ExerciseImage.id).all())
+    names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
+    kept, drop, relabel, unreadable = {}, [], 0, 0
+    for img in imgs:
+        new_label = strip_number_prefix(img.exercise_label)
+        key = ex_key(new_label)
+        if new_label != img.exercise_label:
+            relabel += 1
+            if apply_:
+                img.exercise_label = new_label
+                img.exercise_key = key
+                img.aliases = ' | '.join(a for a in aliases_for(new_label, names) if ex_key(a) != key)[:2000]
+        try:
+            h = visual_hash(storage.load(img))
+        except Exception:
+            h = None
+        if h is None:
+            unreadable += 1
+            continue
+        group = kept.setdefault(key, [])
+        if any(is_visual_duplicate(h, k) for k in group):
+            drop.append(img)
+        else:
+            group.append(h)
+    if not apply_:
+        flash(f'Preview only - {relabel} image(s) have a number prefix to clean and {len(drop)} duplicate(s) found out of {len(imgs)}. '
+              f'Type DELETE and press the button to apply.' + (f' ({unreadable} unreadable skipped.)' if unreadable else ''), 'info')
+        return _exercise_images_redirect()
+    keys = [i.storage_key for i in drop]
+    for i in drop:
+        db.session.delete(i)
+    db.session.flush()
+    for k in {ex_key(strip_number_prefix(i.exercise_label)) for i in imgs}:        # رتّب الصور المتبقية 0,1,2...
+        for n, img in enumerate(ExerciseImage.query.filter_by(exercise_key=k).order_by(ExerciseImage.sort_order, ExerciseImage.id).all()):
+            img.sort_order = n
+    db.session.commit()
+    for k in keys:
+        storage.delete_key(k, app.logger)
+    app.logger.warning("exercise image cleanup: relabeled %d, removed %d duplicates, by %s", relabel, len(drop), current_user.email)
+    flash(f'Done: {relabel} name(s) cleaned, {len(drop)} duplicate image(s) removed.', 'warning')
     return _exercise_images_redirect()
 
 

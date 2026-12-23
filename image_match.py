@@ -67,11 +67,20 @@ def same_exercise(image_label, exercise_name):
     return False
 
 
+_NUM_PREFIX = re.compile(r'^\s*\d{1,3}\s*[\s._)\-]+\s*(?=\D)')
+
+
+def strip_number_prefix(label):
+    """"004 Gluteal Bridges" -> "Gluteal Bridges" (ترقيم الملفات مش جزء من اسم التمرين)."""
+    out = _NUM_PREFIX.sub('', str(label or ''), count=1).strip()
+    return out or str(label or '').strip()
+
+
 def clean_label_from_filename(filename):
     """اسم الملف -> اسم تمرين: شيل الامتداد و __2 للصور المتعددة، وخلي الحروف مقروءة."""
     name = re.sub(r'\.[A-Za-z0-9]+$', '', str(filename or '').rsplit('/', 1)[-1])
     name = re.sub(r'__\d+$', '', name).replace('_', ' ')
-    return re.sub(r'\s+', ' ', name).strip()[:250]
+    return strip_number_prefix(re.sub(r'\s+', ' ', name).strip())[:250]
 
 
 def aliases_for(image_label, exercise_names):
