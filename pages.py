@@ -29,7 +29,7 @@ from billing import (PRICE_REGULAR_EGP, PRICE_STUDENT_EGP, EXTRA_PRINT_EGP,
                      INCLUDED_PRINTS, subscription_price, print_decision)
 from flask_mail import Message as MailMessage
 
-from core import app, db, sanitize_rich_html, CLINICAL_MODELS
+from core import app, db, limiter, sanitize_rich_html, CLINICAL_MODELS
 from models import SearchLog, SearchMiss, Protocol, admin_required
 from images import electrode_images_for, exercise_images_for
 from search import find_clinical_protocol, search_protocol
@@ -184,6 +184,24 @@ def inject_site_base():
     """رابط الموقع الأساسي لوسوم المعاينة (SITE_URL لو متضبط، وإلا الرابط الحالي)."""
     import os
     return {'site_base': (os.environ.get('SITE_URL') or request.url_root).rstrip('/')}
+
+
+@app.route('/health', methods=['GET', 'HEAD'], endpoint='health_check')
+@limiter.limit('120/minute')
+def health_check():
+    """للمراقبة (UptimeRobot): 200 لو التطبيق والقاعدة شغالين، 503 لو القاعدة مش بترد.
+    مفيش أي بيانات حساسة في الرد."""
+    try:
+        db.session.execute(db.text('SELECT 1'))
+        ok = True
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("health check: database unreachable")
+        ok = False
+    resp = app.response_class(json.dumps({'status': 'ok' if ok else 'error', 'db': 'ok' if ok else 'down'}),
+                              status=200 if ok else 503, mimetype='application/json')
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
 
 
 @app.route('/manifest.webmanifest', endpoint='web_manifest')
