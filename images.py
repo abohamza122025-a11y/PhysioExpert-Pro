@@ -237,16 +237,21 @@ def collect_exercise_names():
             names[k] = [label, 1]
 
     try:
-        for (html_,) in db.session.query(Protocol.exercises_list).all():
+        for (html_,) in db.session.query(Protocol.exercises_list).yield_per(20):
             for row in exercises_to_rows(html_ or ''):
                 add(row[2])
     except Exception as exc:
         app.logger.exception("collect legacy exercises failed: %s", exc)
     try:
-        for e in CLINICAL_MODELS["ClinicalExercise"].query.all():
-            c = e.content_en or {}
-            if isinstance(c, dict):
-                add(c.get('name'))
+        CE = CLINICAL_MODELS["ClinicalExercise"]
+        try:    # الاسم بس من غير تحميل باقي المحتوى (أخف بكتير في الذاكرة)
+            for (nm,) in db.session.query(CE.content_en['name'].as_string()).yield_per(200):
+                add(nm)
+        except Exception:
+            db.session.rollback()
+            for (c,) in db.session.query(CE.content_en).yield_per(50):
+                if isinstance(c, dict):
+                    add(c.get('name'))
     except Exception as exc:
         app.logger.exception("collect clinical exercises failed: %s", exc)
     return names
@@ -793,7 +798,7 @@ def admin_dedupe_exercise_images():
     light = (db.session.query(ExerciseImage.id, ExerciseImage.exercise_key, ExerciseImage.exercise_label,
                               ExerciseImage.storage_key, ExerciseImage.sort_order)
              .order_by(ExerciseImage.sort_order, ExerciseImage.id).all())
-    names = []
+    names, name_keys = [], set()
     groups, relabel = {}, 0
     for r in light:
         new_label = strip_number_prefix(r.exercise_label)
@@ -803,7 +808,10 @@ def admin_dedupe_exercise_images():
             relabel += 1
     started = time.monotonic()
     if apply_ and relabel:      # أسماء التمارين مطلوبة بس لما فيه أسماء هتتصلّح (بتقيل على السيرفر)
-        names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
+        _nm = collect_exercise_names()
+        names = sorted({v[0] for v in _nm.values()}, key=str.lower)
+        name_keys = set(_nm)
+        del _nm
     drop_total = checked_keys = unreadable = 0
     stopped = False
     relabeled_now = 0
@@ -841,7 +849,8 @@ def admin_dedupe_exercise_images():
             vals = {'sort_order': n}
             if lbl != r.exercise_label:
                 vals.update(exercise_label=lbl, exercise_key=key,
-                            aliases=' | '.join(a for a in aliases_for(lbl, names) if ex_key(a) != key)[:2000])
+                            aliases='' if key in name_keys else
+                            ' | '.join(a for a in aliases_for(lbl, names) if ex_key(a) != key)[:2000])
                 relabeled_now += 1
             if vals['sort_order'] != (r.sort_order or 0) or len(vals) > 1:
                 ExerciseImage.query.filter(ExerciseImage.id == r.id).update(vals, synchronize_session=False)
