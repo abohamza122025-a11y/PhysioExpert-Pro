@@ -502,6 +502,13 @@ def admin_recompress_exercise_images():
     return _exercise_images_redirect()
 
 
+@app.route('/admin/image-converter', endpoint='admin_image_converter')
+@admin_required
+def admin_image_converter():
+    """أداة تحويل صور لـ WebP بتشتغل كلها في متصفح الأدمن (السيرفر بيعرض الصفحة بس)."""
+    return render_template('admin_image_converter.html')
+
+
 @app.route('/admin/exercise-images/coverage.csv', endpoint='admin_exercise_coverage_csv')
 @admin_required
 def admin_exercise_coverage_csv():

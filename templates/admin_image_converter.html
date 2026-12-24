@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convert images to WebP - Physio Expert Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f4f7f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .admin-sidebar { background: #1e3c72; color: white; min-height: 100vh; padding: 20px; }
+        .card { border-radius: 15px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        #wc-drop { border: 2px dashed #9db9f0; background: #eef4ff; border-radius: 14px; padding: 28px; text-align: center; transition: .15s; }
+        #wc-drop.drag { background: #dbe8ff; border-color: #0d6efd; }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 admin-sidebar d-none d-md-block">
+            <h4 class="fw-bold mb-5 mt-3 text-center">ADMIN PANEL</h4>
+            <nav class="nav flex-column">
+                <a class="nav-link text-white mb-3" href="/"><i class="fas fa-home me-2"></i> View Site</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-gauge me-2"></i> Dashboard</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-images me-2"></i> Exercise Images</a>
+                <a class="nav-link text-white mb-3 fw-bold" href="{{ url_for('admin_image_converter') }}"><i class="fas fa-file-image me-2"></i> WebP Converter</a>
+                <form method="POST" action="{{ url_for('logout') }}" class="mt-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="nav-link text-white btn btn-link text-start"><i class="fas fa-sign-out-alt me-2"></i> Logout</button>
+                </form>
+            </nav>
+        </div>
+
+        <div class="col-md-10 p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <h3 class="mb-0 text-primary"><i class="fas fa-file-image me-2"></i> Convert images to WebP</h3>
+                <a class="btn btn-outline-primary" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-arrow-left me-1"></i> Exercise Images</a>
+            </div>
+
+            <div class="alert alert-info small">
+                <i class="fas fa-laptop me-1"></i> التحويل بيتم بالكامل <b>على جهازك داخل المتصفح</b>. الصور مبتتبعتش للسيرفر ولا بتتخزن في قاعدة البيانات، وملفاتك بتفضل عندك.
+                نزّل الناتج (واحدة واحدة أو ZIP) وبعدين ارفعه من صفحة Exercise Images لو عاوز.
+            </div>
+            <div id="wc-unsupported" class="alert alert-danger d-none">This browser cannot encode WebP. Use a recent Chrome, Edge or Firefox.</div>
+
+            <div class="card p-4 mb-4">
+                <div id="wc-drop">
+                    <i class="fas fa-cloud-arrow-up fa-2x text-primary mb-2"></i>
+                    <div class="fw-semibold mb-2">Drop images here, or choose them</div>
+                    <div class="d-flex flex-wrap gap-2 justify-content-center">
+                        <label class="btn btn-primary mb-0"><i class="fas fa-images me-1"></i> Choose images
+                            <input id="wc-files" type="file" accept="image/*" multiple hidden></label>
+                        <label class="btn btn-outline-primary mb-0"><i class="fas fa-folder-open me-1"></i> Choose a folder
+                            <input id="wc-folder" type="file" webkitdirectory multiple hidden></label>
+                    </div>
+                    <div class="small text-muted mt-2">PNG, JPEG, WebP, BMP, GIF (first frame), AVIF</div>
+                </div>
+
+                <div class="row g-3 align-items-end mt-2">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small mb-1" for="wc-max">Max size (px)</label>
+                        <input id="wc-max" type="number" class="form-control form-control-sm" value="1000" min="200" max="4000" step="50">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold small mb-1" for="wc-quality">Quality: <span id="wc-qv">80</span></label>
+                        <input id="wc-quality" type="range" class="form-range" min="40" max="100" step="5" value="80">
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-check small"><input class="form-check-input" type="checkbox" id="wc-white" checked><label class="form-check-label" for="wc-white">White background for transparent images</label></div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3 align-items-center">
+                    <button id="wc-go" type="button" class="btn btn-success" disabled><i class="fas fa-bolt me-1"></i> Convert</button>
+                    <button id="wc-zip" type="button" class="btn btn-dark" disabled><i class="fas fa-file-zipper me-1"></i> Download all (.zip)</button>
+                    <button id="wc-clear" type="button" class="btn btn-outline-secondary" disabled>Clear</button>
+                    <span id="wc-status" class="small text-muted"></span>
+                </div>
+                <div id="wc-summary" class="fw-semibold text-success mt-2"></div>
+            </div>
+
+            <div class="card mb-5 d-none" id="wc-table">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light"><tr><th class="ps-3">File</th><th class="text-end">Before</th><th class="text-end">After</th><th class="text-end">Saved</th><th>Status</th><th class="text-end pe-3"></th></tr></thead>
+                        <tbody id="wc-rows"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='webp_converter.js') }}" defer></script>
+</body>
+</html>
