@@ -785,12 +785,23 @@ def _image_bytes_light(image_id, storage_key):
     from types import SimpleNamespace
     if storage_key:
         return storage.load(SimpleNamespace(storage_key=storage_key, data=None))
-    return db.session.query(ExerciseImage.data).filter(ExerciseImage.id == image_id).scalar()
+    data = db.session.query(ExerciseImage.data).filter(ExerciseImage.id == image_id).scalar()
+    return bytes(data) if data is not None else None
 
 
 @app.route('/admin/exercise-images/dedupe', methods=['POST'], endpoint='admin_dedupe_exercise_images')
 @admin_required
 def admin_dedupe_exercise_images():
+    try:
+        return _dedupe_impl()
+    except Exception as exc:                      # بدل صفحة 500: رسالة مفهومة + تفاصيل في الـLogs
+        db.session.rollback()
+        app.logger.exception("exercise image cleanup failed")
+        flash(f'Cleanup failed ({type(exc).__name__}: {str(exc)[:160]}). Nothing was lost - see the server log for details.', 'danger')
+        return _exercise_images_redirect()
+
+
+def _dedupe_impl():
     """تنظيف الصور اللي اترفعت قبل كده: (1) يشيل رقم الترتيب من أول الاسم ("004 Gluteal Bridges")
     ويربطها بالتمرين الصح، (2) يمسح الصور المكررة (نفس الشكل) ويسيب الأقدم.
     بدون كلمة DELETE = معاينة بس. شغّال على دفعات صغيرة في الذاكرة، ولو الوقت خلص كرر الضغط."""

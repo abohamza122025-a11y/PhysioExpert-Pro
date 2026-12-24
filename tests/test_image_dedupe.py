@@ -160,3 +160,31 @@ def test_download_all_images_requires_admin(client, make_user):
     make_user(email="u@example.com")
     login(client, email="u@example.com")
     assert client.get("/admin/exercise-images/download").status_code in (302, 403)
+
+
+def test_cleanup_failure_shows_message_not_500(client, make_user, ctx, monkeypatch):
+    import images
+    from models import ExerciseImage
+    make_user(email="admin@example.com", is_admin=True)
+    login(client, email="admin@example.com")
+    raw = _enc(_art("a"), "WEBP")
+    for n in range(2):
+        ctx.db.session.add(ExerciseImage(exercise_key="x", exercise_label="X", mime="image/webp", data=raw, size_kb=1, sort_order=n))
+    ctx.db.session.commit()
+    monkeypatch.setattr(images, "strip_number_prefix", lambda *_: (_ for _ in ()).throw(RuntimeError("boom")))
+    r = client.post("/admin/exercise-images/dedupe", data={"csrf_token": csrf_token(client)}, follow_redirects=True)
+    assert r.status_code == 200 and b"Cleanup failed" in r.data and b"boom" in r.data
+
+
+def test_cleanup_accepts_memoryview_blobs(client, make_user, ctx, monkeypatch):
+    import images
+    from models import ExerciseImage
+    make_user(email="admin@example.com", is_admin=True)
+    login(client, email="admin@example.com")
+    raw = _enc(_art("a"), "WEBP")
+    for n in range(2):
+        ctx.db.session.add(ExerciseImage(exercise_key="x", exercise_label="X", mime="image/webp", data=raw, size_kb=1, sort_order=n))
+    ctx.db.session.commit()
+    monkeypatch.setattr(images, "_image_bytes_light", lambda i, k: memoryview(raw))     # زي Postgres BYTEA
+    r = client.post("/admin/exercise-images/dedupe", data={"csrf_token": csrf_token(client)}, follow_redirects=True)
+    assert b"1 duplicate(s)" in r.data
