@@ -772,7 +772,7 @@ def admin_delete_image_batch():
     return _exercise_images_redirect()
 
 
-DEDUPE_TIME_BUDGET = 60     # ثواني (gunicorn timeout = 120): بعدها نوقف ونكمّل في الضغطة اللي بعدها
+DEDUPE_TIME_BUDGET = 30     # ثواني (gunicorn timeout = 120): بعدها نوقف ونكمّل في الضغطة اللي بعدها
 
 
 def _image_bytes_light(image_id, storage_key):
@@ -793,7 +793,7 @@ def admin_dedupe_exercise_images():
     light = (db.session.query(ExerciseImage.id, ExerciseImage.exercise_key, ExerciseImage.exercise_label,
                               ExerciseImage.storage_key, ExerciseImage.sort_order)
              .order_by(ExerciseImage.sort_order, ExerciseImage.id).all())
-    names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
+    names = []
     groups, relabel = {}, 0
     for r in light:
         new_label = strip_number_prefix(r.exercise_label)
@@ -802,6 +802,8 @@ def admin_dedupe_exercise_images():
         if new_label != r.exercise_label:
             relabel += 1
     started = time.monotonic()
+    if apply_ and relabel:      # أسماء التمارين مطلوبة بس لما فيه أسماء هتتصلّح (بتقيل على السيرفر)
+        names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
     drop_total = checked_keys = unreadable = 0
     stopped = False
     relabeled_now = 0
@@ -811,8 +813,12 @@ def admin_dedupe_exercise_images():
             break
         checked_keys += 1
         drop_ids, drop_keys, hashes = [], [], []
+        group_cut = False
         if len(items) > 1:                                  # تمرين بصورة واحدة مفيهوش تكرار: مفيش داعي نفك الصورة
             for r, _lbl in items:
+                if time.monotonic() - started > DEDUPE_TIME_BUDGET + 15:
+                    group_cut = True                        # مجموعة كبيرة والوقت خلص: نسيبها للضغطة الجاية
+                    break
                 try:
                     h = visual_hash(_image_bytes_light(r.id, r.storage_key))
                 except Exception:
@@ -824,6 +830,9 @@ def admin_dedupe_exercise_images():
                     drop_ids.append(r.id); drop_keys.append(r.storage_key)
                 else:
                     hashes.append(h)
+        if group_cut:
+            stopped = True; checked_keys -= 1
+            break
         drop_total += len(drop_ids)
         if not apply_:
             continue
@@ -841,6 +850,8 @@ def admin_dedupe_exercise_images():
         db.session.commit()
         for k in drop_keys:
             storage.delete_key(k, app.logger)
+    app.logger.info("exercise image cleanup (%s): %d images, %d exercises, checked %d, %.1fs",
+                    'apply' if apply_ else 'preview', len(light), len(groups), checked_keys, time.monotonic() - started)
     if not apply_:
         msg = (f'Preview only - {relabel} image(s) have a number prefix to clean and {drop_total} duplicate(s) found '
                f'in {checked_keys} of {len(groups)} exercises. Type DELETE and press the button to apply.')
