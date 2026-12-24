@@ -167,6 +167,24 @@ app.config.update(
 mail = Mail(app)
 
 
+# لما يتحدد دومين رسمي في SITE_URL: أي زيارة على عنوان onrender.com القديم تتحوّل (301) لنفس الصفحة على
+# الدومين الجديد، فالروابط القديمة اللي اتبعتت للناس تفضل شغالة. لا يشتغل لو SITE_URL فاضي أو لسه onrender.
+@app.before_request
+def redirect_old_host():
+    from urllib.parse import urlsplit
+    site = (os.environ.get('SITE_URL') or '').strip().rstrip('/')
+    if not site or request.method not in ('GET', 'HEAD') or request.path == '/health':
+        return None
+    target = urlsplit(site)
+    host = (request.host or '').split(':')[0].lower()
+    if (target.scheme in ('http', 'https') and target.hostname
+            and not target.hostname.endswith('.onrender.com')
+            and host.endswith('.onrender.com') and host != target.hostname.lower()):
+        url = f"{target.scheme}://{target.netloc}{request.full_path.rstrip('?')}"
+        return redirect(url, code=301)
+    return None
+
+
 # CSRF protection for every state-changing POST form.
 @app.before_request
 def enforce_csrf():
