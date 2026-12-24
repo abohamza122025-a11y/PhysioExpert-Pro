@@ -254,6 +254,17 @@
             <div class="card p-4 mb-5 text-muted">لا توجد صور {% if q %}مطابقة للبحث{% else %}مرفوعة بعد{% endif %}.</div>
             {% endif %}
 
+            {# ---------- shrink old images ---------- #}
+            <div class="card p-4 mb-4 border-start border-success border-5">
+                <h5 class="fw-bold mb-1"><i class="fas fa-compress me-2 text-success"></i> Shrink existing images</h5>
+                <p class="small text-muted mb-3">Converts old images to WebP, max 1000px, quality 80 (new uploads already use this). Saves space and makes pages load faster. Leave the box empty for a preview first; if the time limit is reached just press again.</p>
+                <form method="POST" action="{{ url_for('admin_recompress_exercise_images') }}" class="row g-2 align-items-center">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="col-md-6"><input name="confirm" class="form-control form-control-sm" placeholder="type DELETE to apply (empty = preview)" autocomplete="off"></div>
+                    <div class="col-md-3"><button class="btn btn-sm btn-success w-100">Check / shrink images</button></div>
+                </form>
+            </div>
+
             {# ---------- coverage table: with / without image ---------- #}
             <div class="card mb-5" id="coverage">
                 <div class="card-header bg-dark text-white p-3 rounded-top d-flex flex-wrap gap-2 justify-content-between align-items-center">

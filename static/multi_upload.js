@@ -2,12 +2,12 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var input = $('mi-files'); if (!input) return;
-  var MAXDIM = 1600, QUALITY = 0.84, BATCH_FILES = 6, BATCH_BYTES = 7 * 1024 * 1024;
+  var MAXDIM = 1000, QUALITY = 0.80, BATCH_FILES = 6, BATCH_BYTES = 7 * 1024 * 1024;
 
   function stem(n) { return n.replace(/\.[A-Za-z0-9]+$/, ''); }
 
   function toWebp(file) {
-    if (/\.webp$/i.test(file.name) && file.size <= 1500000) return Promise.resolve(file);
+    if (/\.webp$/i.test(file.name) && file.size <= 150000) return Promise.resolve(file);
     return new Promise(function (resolve) {
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {

@@ -178,6 +178,11 @@ def ex_key(s):
 
 
 
+IMG_MAX_SIDE = 1000         # أكبر بُعد بالبكسل (العمود على الموقع بيعرض لحد 560px، فده كفاية حتى للشاشات الكبيرة)
+IMG_WEBP_QUALITY = 80       # جودة WebP: الفرق عن 88 مش باين والحجم أقل بشكل ملحوظ
+IMG_KEEP_WEBP_BYTES = 450_000
+
+
 def process_exercise_image(upload, max_raw=6 * 1024 * 1024):
     """يتحقق من الصورة ويضغطها (WEBP) علشان قاعدة البيانات متتقلش. بدون Pillow بتتخزن زي ما هي (لحد 3 ميجا)."""
     if not upload or not upload.filename:
@@ -202,7 +207,7 @@ def process_exercise_image(upload, max_raw=6 * 1024 * 1024):
     try:
         Image.MAX_IMAGE_PIXELS = 40_000_000
         probe = Image.open(BytesIO(raw))
-        if probe.format == 'WEBP' and max(probe.size) <= 1600 and len(raw) <= 1_500_000:
+        if probe.format == 'WEBP' and max(probe.size) <= IMG_MAX_SIDE and len(raw) <= IMG_KEEP_WEBP_BYTES:
             probe.load()                      # صورة WEBP جاهزة ومناسبة: نتحقق منها بس من غير إعادة ضغط (أسرع بكتير)
             return raw, 'image/webp'
         im = ImageOps.exif_transpose(Image.open(BytesIO(raw)))
@@ -213,9 +218,9 @@ def process_exercise_image(upload, max_raw=6 * 1024 * 1024):
             im = bg
         else:
             im = im.convert('RGB')
-        im.thumbnail((1600, 1600))
+        im.thumbnail((IMG_MAX_SIDE, IMG_MAX_SIDE))
         out = BytesIO()
-        im.save(out, 'WEBP', quality=88, method=4)
+        im.save(out, 'WEBP', quality=IMG_WEBP_QUALITY, method=4)
         return out.getvalue(), 'image/webp'
     except Exception:
         raise ValueError(f"{upload.filename}: unreadable or unsafe image.")
@@ -406,6 +411,95 @@ def admin_download_exercise_images():
     app.logger.info("Exercise images ZIP downloaded: %d files, %d problems, by %s", len(index), len(problems), current_user.email)
     return send_file(tmp, mimetype='application/zip', as_attachment=True,
                      download_name=f"exercise_images_{datetime.now():%Y-%m-%d_%H%M}.zip")
+
+
+RECOMPRESS_TIME_BUDGET = 50
+
+
+def recompress_bytes(raw):
+    """يرجّع بايتات WebP أصغر (1000px، جودة 80) أو None لو الصورة أصلًا صغيرة ومفيش مكسب يستاهل."""
+    from PIL import Image, ImageOps
+    Image.MAX_IMAGE_PIXELS = 40_000_000
+    im0 = Image.open(BytesIO(raw))
+    big = max(im0.size) > IMG_MAX_SIDE
+    if not big and im0.format == 'WEBP' and len(raw) <= IMG_KEEP_WEBP_BYTES:
+        return None
+    im = ImageOps.exif_transpose(im0)
+    if im.mode in ('RGBA', 'LA', 'P'):
+        im = im.convert('RGBA')
+        bg = Image.new('RGB', im.size, (255, 255, 255))
+        bg.paste(im, mask=im.split()[-1])
+        im = bg
+    else:
+        im = im.convert('RGB')
+    im.thumbnail((IMG_MAX_SIDE, IMG_MAX_SIDE))
+    out = BytesIO()
+    im.save(out, 'WEBP', quality=IMG_WEBP_QUALITY, method=4)
+    new = out.getvalue()
+    return new if len(new) <= len(raw) * 0.85 else None          # لازم يوفّر 15% على الأقل
+
+
+@app.route('/admin/exercise-images/recompress', methods=['POST'], endpoint='admin_recompress_exercise_images')
+@admin_required
+def admin_recompress_exercise_images():
+    """يصغّر الصور القديمة (أكبر من 1000px أو غير WebP أو تقيلة) لتوفير المساحة. صورة صورة، وبحد زمني: كرر الضغط للمتابعة."""
+    apply_ = (request.form.get('confirm') or '').strip() == 'DELETE'
+    started = time.monotonic()
+    rows = (db.session.query(ExerciseImage.id, ExerciseImage.storage_key, ExerciseImage.size_kb)
+            .order_by(ExerciseImage.size_kb.desc(), ExerciseImage.id).all())
+    done = skipped = failed = 0
+    saved = 0
+    stopped = False
+    for r in rows:
+        if time.monotonic() - started > RECOMPRESS_TIME_BUDGET:
+            stopped = True
+            break
+        try:
+            raw = _image_bytes_light(r.id, r.storage_key)
+            new = recompress_bytes(raw) if raw else None
+        except Exception:
+            app.logger.exception("recompress: image %s unreadable", r.id)
+            failed += 1
+            continue
+        if not new:
+            skipped += 1
+            continue
+        done += 1
+        saved += len(raw) - len(new)
+        if not apply_:
+            continue
+        created = []
+        try:
+            img = db.session.get(ExerciseImage, r.id)
+            old_key = storage.store_new(img, new, 'image/webp', 'exercise', created)
+            img.size_kb = max(1, len(new) // 1024)
+            img.updated_at = datetime.utcnow()
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            for k in created:
+                storage.delete_key(k, app.logger)
+            app.logger.exception("recompress: image %s failed", r.id)
+            failed += 1
+            done -= 1
+            saved -= len(raw) - len(new)
+            continue
+        storage.delete_key(old_key, app.logger)
+        db.session.expunge_all()
+    mb = saved / 1048576
+    if apply_:
+        msg = f'Compressed {done} image(s), saved about {mb:.1f} MB.'
+        if stopped:
+            msg += ' Time limit reached - press again to continue.'
+    else:
+        msg = f'Preview only - {done} image(s) can be compressed (about {mb:.1f} MB saved), {skipped} already small.'
+        if stopped:
+            msg += ' (Time limit reached: the preview covers only part of the list.)'
+        msg += ' Type DELETE and press the button to apply (the originals are replaced).'
+    if failed:
+        msg += f' ({failed} failed.)'
+    flash(msg, 'warning' if apply_ else 'info')
+    return _exercise_images_redirect()
 
 
 @app.route('/admin/exercise-images/coverage.csv', endpoint='admin_exercise_coverage_csv')

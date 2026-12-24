@@ -188,3 +188,35 @@ def test_cleanup_accepts_memoryview_blobs(client, make_user, ctx, monkeypatch):
     monkeypatch.setattr(images, "_image_bytes_light", lambda i, k: memoryview(raw))     # زي Postgres BYTEA
     r = client.post("/admin/exercise-images/dedupe", data={"csrf_token": csrf_token(client)}, follow_redirects=True)
     assert b"1 duplicate(s)" in r.data
+
+
+def test_new_uploads_are_1000px_webp_q80(client, make_user, ctx):
+    from models import ExerciseImage
+    make_user(email="admin@example.com", is_admin=True)
+    login(client, email="admin@example.com")
+    _upload(client, [("Big One.png", _enc(_art("a").resize((2400, 1800)), "PNG"))])
+    img = ctx.db.session.query(ExerciseImage).one()
+    assert img.mime == "image/webp" and max(Image.open(io.BytesIO(img.data)).size) == 1000
+
+
+def test_shrink_existing_images_preview_then_apply(client, make_user, ctx):
+    import random
+    from models import ExerciseImage
+    make_user(email="admin@example.com", is_admin=True)
+    login(client, email="admin@example.com")
+    rnd = random.Random(1)
+    noisy = Image.effect_noise((1600, 1200), 40).convert("RGB")           # صورة تقيلة (ضوضاء)
+    big = _enc(noisy, "PNG")
+    small = _enc(_art("a"), "WEBP")                                       # صغيرة أصلًا
+    ctx.db.session.add_all([
+        ExerciseImage(exercise_key="big", exercise_label="Big", mime="image/png", data=big, size_kb=len(big) // 1024, sort_order=0),
+        ExerciseImage(exercise_key="small", exercise_label="Small", mime="image/webp", data=small, size_kb=1, sort_order=0)])
+    ctx.db.session.commit()
+    r = client.post("/admin/exercise-images/recompress", data={"csrf_token": csrf_token(client)}, follow_redirects=True)
+    assert b"1 image(s) can be compressed" in r.data
+    assert ctx.db.session.query(ExerciseImage).filter_by(exercise_key="big").one().mime == "image/png"      # معاينة فقط
+    client.post("/admin/exercise-images/recompress", data={"csrf_token": csrf_token(client), "confirm": "DELETE"})
+    ctx.db.session.expire_all()
+    b = ctx.db.session.query(ExerciseImage).filter_by(exercise_key="big").one()
+    assert b.mime == "image/webp" and len(b.data) < len(big) * 0.85 and max(Image.open(io.BytesIO(b.data)).size) == 1000
+    assert ctx.db.session.query(ExerciseImage).filter_by(exercise_key="small").one().data == small          # ما اتلمسش
