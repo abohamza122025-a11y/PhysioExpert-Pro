@@ -184,3 +184,21 @@ def test_direct_multi_upload_json(A, ctx, client, make_user):
     # not logged in / not admin -> no access
     client.get('/logout')
     assert client.post('/admin/exercise-images/upload-multi', data={'csrf_token': t}).status_code in (302, 400, 401, 403)
+
+
+def test_direct_upload_uses_label_from_image_text(A, ctx, client, make_user):
+    import io, json
+    from PIL import Image
+    from conftest import csrf_token, login
+    make_user(email='o@example.com', is_admin=True)
+    login(client, 'o@example.com')
+    t = csrf_token(client)
+    def img(c):
+        b = io.BytesIO(); Image.new('RGB', (30, 30), c).save(b, 'WEBP'); b.seek(0); return b
+    r = client.post('/admin/exercise-images/upload-multi', content_type='multipart/form-data',
+                    data={'csrf_token': t, 'labels': json.dumps(['Wall Squats', '', 'ab']),
+                          'images': [(img((1, 2, 3)), 'IMG_0001.webp'), (img((4, 5, 6)), 'Plain Name.webp'),
+                                     (img((7, 8, 9)), 'Short Fallback.webp')]})
+    rep = r.get_json()['report']
+    assert [(x['label'], x['source']) for x in rep] == [
+        ('Wall Squats', 'image text'), ('Plain Name', 'file name'), ('Short Fallback', 'file name')]

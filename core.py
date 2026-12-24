@@ -239,7 +239,7 @@ def add_security_headers(response):
     response.headers.setdefault('Content-Security-Policy',
         "default-src 'self' https: data:; img-src 'self' https: data: blob:; "
         f"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com {_CDNS}; "
-        f"script-src 'self' 'nonce-{nonce}' {_CDNS}; script-src-attr 'none'; object-src 'none'; "
+        f"script-src 'self' 'nonce-{nonce}' 'wasm-unsafe-eval' {_CDNS}; script-src-attr 'none'; worker-src 'self' blob:; object-src 'none'; "
         f"font-src 'self' data: https://fonts.gstatic.com {_CDNS}; "
         "frame-ancestors 'self'; base-uri 'self'; form-action 'self'")
     if os.environ.get('RENDER'):

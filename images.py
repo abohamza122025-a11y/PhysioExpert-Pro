@@ -489,11 +489,16 @@ def _known_hashes(ctx, key):
     return cache[key]
 
 
-def _ingest_one(fname, raw_in, ctx):
+def _ingest_one(fname, raw_in, ctx, label_override=None):
     """معالجة صورة واحدة (من ZIP أو رفع مباشر): تحقق + ترميز لو لازم + ربط بالتمارين + حفظ.
     بترجّع dict فيه status: added / skipped / preview / error."""
     label = clean_label_from_filename(fname)
-    info = dict(file=fname, label=label, aliases=[], status='', note='')
+    source = 'file name'
+    if label_override:
+        lo = re.sub(r'\s+', ' ', str(label_override)).strip()[:250]
+        if len(lo) >= 3:
+            label, source = lo, 'image text'
+    info = dict(file=fname, label=label, aliases=[], status='', note='', source=source)
     if not label:
         info.update(status='error', note='empty name'); return info
     try:
@@ -623,6 +628,11 @@ def admin_upload_multi_images():
     files = [f for f in request.files.getlist('images') if f and f.filename]
     if not files:
         return jsonify(ok=False, error='No files'), 400
+    try:
+        labels = json.loads(request.form.get('labels') or '[]')
+        labels = labels if isinstance(labels, list) else []
+    except ValueError:
+        labels = []
     if len(files) > MULTI_MAX_FILES:
         return jsonify(ok=False, error=f'Max {MULTI_MAX_FILES} files per request'), 400
     names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
@@ -632,15 +642,16 @@ def admin_upload_multi_images():
     ctx = dict(names=names, existing=existing, seen=seen, created=created, preview=False)
     started = time.monotonic()
     report = []
-    for f in files:
+    for idx, f in enumerate(files):
         fname = f.filename.rsplit('/', 1)[-1]
+        override = labels[idx] if idx < len(labels) and isinstance(labels[idx], str) else None
         if time.monotonic() - started > BULK_TIME_BUDGET:
             report.append(dict(file=fname, label=clean_label_from_filename(fname), aliases=[], status='retry', note='time limit - send again'))
             continue
         raw = f.stream.read(BULK_MAX_MEMBER + 1)
         if len(raw) > BULK_MAX_MEMBER:
             report.append(dict(file=fname, label=clean_label_from_filename(fname), aliases=[], status='error', note='over 8 MB')); continue
-        report.append(_ingest_one(fname, raw, ctx))
+        report.append(_ingest_one(fname, raw, ctx, override))
     try:
         db.session.commit()
     except Exception:
