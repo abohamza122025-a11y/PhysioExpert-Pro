@@ -274,21 +274,23 @@
                 (function () {
                     function load(id) { try { return JSON.parse(document.getElementById(id).textContent); } catch (e) { return []; } }
                     var lists = { without: load('names-without'), 'with': load('names-with') };
-                    var msg = document.getElementById('copy-msg');
+                    function msgEl() { return document.getElementById('copy-msg'); }
                     function fallback(text) {
                         var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
                         document.body.appendChild(t); t.select(); var ok = false;
                         try { ok = document.execCommand('copy'); } catch (e) {}
                         document.body.removeChild(t); return ok;
                     }
-                    document.querySelectorAll('#copy-names [data-copy]').forEach(function (b) {
-                        b.addEventListener('click', function () {
+                    document.addEventListener('click', function (ev) {
+                        var b = ev.target.closest ? ev.target.closest('#copy-names [data-copy]') : null;
+                        if (!b) return;
+                        (function () {
                             var names = lists[b.getAttribute('data-copy')], text = names.join('\n');
-                            function done(ok) { msg.className = 'small fw-bold ' + (ok ? 'text-success' : 'text-danger'); msg.textContent = ok ? 'تم نسخ ' + names.length + ' اسم' : 'فشل النسخ'; }
-                            if (!names.length) { msg.className = 'small fw-bold text-muted'; msg.textContent = 'القائمة فاضية'; return; }
+                            function done(ok) { msgEl().className = 'small fw-bold ' + (ok ? 'text-success' : 'text-danger'); msgEl().textContent = ok ? 'تم نسخ ' + names.length + ' اسم' : 'فشل النسخ'; }
+                            if (!names.length) { msgEl().className = 'small fw-bold text-muted'; msgEl().textContent = 'القائمة فاضية'; return; }
                             if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallback(text)); });
                             else done(fallback(text));
-                        });
+                        })();
                     });
                 })();
                 </script>
