@@ -387,22 +387,101 @@ def admin_link_exercise_images():
     return redirect(url_for('admin_unmatched_images'))
 
 
+def _suggest_names(text, names):
+    """(exact, near) من أسماء التمارين لنص مقروء من صورة. exact = مطابقة مؤكدة، near = الأقرب."""
+    from difflib import SequenceMatcher
+    from image_match import _core, same_exercise
+    me = ' '.join(sorted(_core(text)))
+    exact = [n for n in names if same_exercise(text, n)]
+    scored = sorted(((SequenceMatcher(None, me, ' '.join(sorted(_core(n)))).ratio(), n) for n in names if me and _core(n)), reverse=True)
+    near = [n for sc, n in scored if sc >= 0.5 and n not in exact][:5]
+    return exact[:5], near
+
+
 @app.route('/admin/exercise-images/suggest', endpoint='admin_suggest_exercise')
 @admin_required
 def admin_suggest_exercise():
     """أقرب تمارين البروتوكولات لنص (مثلاً الاسم المقروء من الصورة): JSON فيه exact (مطابقة مؤكدة) و matches."""
     from flask import jsonify
-    from difflib import SequenceMatcher
-    from image_match import _core, same_exercise
     text = re.sub(r'\s+', ' ', (request.args.get('text') or '')).strip()[:250]
     if len(text) < 3:
         return jsonify(ok=True, text=text, exact=[], matches=[])
     names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
-    me = ' '.join(sorted(_core(text)))
-    exact = [n for n in names if same_exercise(text, n)]
-    scored = sorted(((SequenceMatcher(None, me, ' '.join(sorted(_core(n)))).ratio(), n) for n in names if me and _core(n)), reverse=True)
-    matches = [n for sc, n in scored if sc >= 0.5 and n not in exact][:5]
-    return jsonify(ok=True, text=text, exact=exact[:5], matches=matches)
+    exact, near = _suggest_names(text, names)
+    return jsonify(ok=True, text=text, exact=exact, matches=near)
+
+
+# ---------- مراجعة كل الصور: هل الاسم المكتوب في الصورة = التمرين المربوطة بيه؟ ----------
+@app.route('/admin/exercise-images/verify', endpoint='admin_verify_images')
+@admin_required
+def admin_verify_images():
+    rows = (ExerciseImage.query.with_entities(ExerciseImage.id, ExerciseImage.exercise_label, ExerciseImage.aliases,
+            ExerciseImage.updated_at).order_by(ExerciseImage.exercise_label, ExerciseImage.id).all())
+    items = [dict(id=r.id, label=r.exercise_label, aliases=r.aliases or '',
+                  url=url_for('exercise_image_file', image_id=r.id, v=int(r.updated_at.timestamp()) if r.updated_at else 0))
+             for r in rows]
+    names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
+    return render_template('admin_verify_images.html', items=items, exercise_names=names)
+
+
+@app.route('/admin/exercise-images/verify-check', methods=['POST'], endpoint='admin_verify_images_check')
+@admin_required
+def admin_verify_images_check():
+    """بياخد [{id, text}] (الاسم اللي المتصفح قراه من كل صورة) وبيقارنه باسم الصورة وأسمائها البديلة.
+    بيرجّع لكل صورة: ok، أو mismatch مع أسماء مقترحة. مبيغيّرش حاجة في القاعدة."""
+    from flask import jsonify
+    from image_match import same_exercise
+    try:
+        items = json.loads(request.form.get('items') or '[]')
+    except ValueError:
+        items = []
+    if not isinstance(items, list) or len(items) > 25:
+        return jsonify(ok=False, error='Bad request'), 400
+    ids = [int(i['id']) for i in items if isinstance(i, dict) and str(i.get('id', '')).isdigit()]
+    imgs = {r.id: r for r in db.session.query(ExerciseImage.id, ExerciseImage.exercise_label, ExerciseImage.aliases)
+            .filter(ExerciseImage.id.in_(ids)).all()} if ids else {}
+    names = None
+    out = []
+    for it in items:
+        if not isinstance(it, dict) or not str(it.get('id', '')).isdigit() or int(it['id']) not in imgs:
+            continue
+        r = imgs[int(it['id'])]
+        text = re.sub(r'\s+', ' ', str(it.get('text') or '')).strip()[:250]
+        own = [r.exercise_label] + split_aliases(r.aliases or '')
+        tk = ex_key(text)
+        # القراءة ساعات بتتقطع في آخر الاسم (الجزء العربي أو طول الشريط): بداية الاسم نفسه (كلمتين+) تعتبر مطابقة
+        prefix = len(text.split()) >= 2 and len(tk) >= 8 and any(ex_key(n).startswith(tk) for n in own)
+        if len(text) >= 3 and (prefix or any(same_exercise(text, n) for n in own)):
+            out.append(dict(id=r.id, status='ok', text=text))
+            continue
+        if names is None:
+            names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
+        exact, near = _suggest_names(text, names)
+        out.append(dict(id=r.id, status='mismatch', text=text, exact=exact, near=near))
+    return jsonify(ok=True, results=out)
+
+
+@app.route('/admin/exercise-images/<int:image_id>/relabel', methods=['POST'], endpoint='admin_relabel_exercise_image')
+@admin_required
+def admin_relabel_exercise_image(image_id):
+    """يغيّر التمرين المربوطة بيه الصورة (بعد ما الأدمن يختار الاسم الصح). JSON."""
+    from flask import jsonify
+    img = ExerciseImage.query.get_or_404(image_id)
+    target = re.sub(r'\s+', ' ', (request.form.get('exercise') or '')).strip()[:250]
+    if len(target) < 3:
+        return jsonify(ok=False, error='Choose the exercise name.'), 400
+    known = collect_exercise_names()
+    key = ex_key(target)
+    img.exercise_label = target
+    img.exercise_key = key
+    if key in known:
+        img.aliases = ''
+    else:
+        img.aliases = ' | '.join(a for a in aliases_for(target, sorted({v[0] for v in known.values()})) if ex_key(a) != key)[:2000]
+    img.updated_at = datetime.utcnow()
+    db.session.commit()
+    app.logger.warning("exercise image %s relabeled to %r by %s", image_id, target, current_user.email)
+    return jsonify(ok=True, id=image_id, exercise=target)
 
 
 @app.route('/admin/exercise-images/unmatched', endpoint='admin_unmatched_images')
@@ -942,6 +1021,9 @@ def admin_delete_exercise_image(image_id):
     db.session.delete(img)
     db.session.commit()
     storage.delete_key(key, app.logger)
+    if request.headers.get('X-Requested-With') == 'fetch':
+        from flask import jsonify
+        return jsonify(ok=True)
     flash('Exercise image deleted.', 'warning')
     return _exercise_images_redirect()
 

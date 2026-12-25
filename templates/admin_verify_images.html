@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify images - Physio Expert Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f4f7f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .admin-sidebar { background: #1e3c72; color: white; min-height: 100vh; padding: 20px; }
+        .card { border-radius: 15px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .vf-thumb { width: 110px; height: 110px; object-fit: cover; border-radius: 8px; background: #eef; }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 admin-sidebar d-none d-md-block">
+            <h4 class="fw-bold mb-5 mt-3 text-center">ADMIN PANEL</h4>
+            <nav class="nav flex-column">
+                <a class="nav-link text-white mb-3" href="/"><i class="fas fa-home me-2"></i> View Site</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-gauge me-2"></i> Dashboard</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-images me-2"></i> Exercise Images</a>
+                <a class="nav-link text-white mb-3 fw-bold" href="{{ url_for('admin_verify_images') }}"><i class="fas fa-spell-check me-2"></i> Verify Images</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_unmatched_images') }}"><i class="fas fa-link-slash me-2"></i> Unlinked Images</a>
+                <form method="POST" action="{{ url_for('logout') }}" class="mt-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="nav-link text-white btn btn-link text-start"><i class="fas fa-sign-out-alt me-2"></i> Logout</button>
+                </form>
+            </nav>
+        </div>
+        <div class="col-md-10 p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <h3 class="mb-0 text-primary"><i class="fas fa-spell-check me-2"></i> Verify images against exercises</h3>
+                <a class="btn btn-outline-primary" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-arrow-left me-1"></i> Exercise Images</a>
+            </div>
+            <div class="alert alert-info small">
+                الأداة بتقرأ العنوان المكتوب جوه كل صورة (في متصفحك) وتقارنه باسم التمرين المربوطة بيه. اللي مش مطابق بيظهر لك مع اقتراحات، <b>ومفيش حاجة بتتغير إلا لما إنت تضغط</b>.
+                <ul class="mb-0 mt-2">
+                    <li>الصور اللي مفيهاش عنوان مكتوب (صور فوتوغرافية مثلًا) هتظهر "ما اتقراش" ولازم تراجعها بعينك.</li>
+                    <li>القراءة الآلية ممكن تغلط، فراجع الصورة قبل أي تغيير. المراجعة بتاخد وقت (حوالي ثانية إلى 3 ثواني لكل صورة)، فسيب الصفحة مفتوحة وبلاش تقفل التبويب.</li>
+                    <li>الصور اللي طلعت مطابقة بتتحفظ في متصفحك، فلو كررت التشغيل هيتخطاها.</li>
+                </ul>
+            </div>
+            <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
+                <button type="button" id="vf-start" class="btn btn-primary"><i class="fas fa-play me-1"></i> راجع كل الصور (<span id="vf-total">{{ items|length }}</span>)</button>
+                <button type="button" id="vf-stop" class="btn btn-outline-danger" disabled><i class="fas fa-stop me-1"></i> إيقاف</button>
+                <button type="button" id="vf-reset" class="btn btn-outline-secondary btn-sm">مسح ذاكرة "تمت مراجعتها"</button>
+            </div>
+            <div class="progress mb-2" style="height:10px"><div id="vf-bar" class="progress-bar" style="width:0%"></div></div>
+            <div id="vf-msg" class="small fw-bold mb-3" role="status"></div>
+            <div class="mb-3 d-flex flex-wrap gap-2" id="vf-tabs">
+                <button type="button" class="btn btn-sm btn-danger" data-f="mismatch">مش مطابقة <span class="badge bg-light text-dark" id="c-mismatch">0</span></button>
+                <button type="button" class="btn btn-sm btn-outline-warning" data-f="unreadable">ما اتقراش <span class="badge bg-light text-dark" id="c-unreadable">0</span></button>
+                <button type="button" class="btn btn-sm btn-outline-success" data-f="ok">مطابقة <span class="badge bg-light text-dark" id="c-ok">0</span></button>
+            </div>
+            <div class="card p-0 mb-4">
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th style="width:130px">الصورة</th><th>التمرين المربوطة بيه</th><th>المكتوب في الصورة</th><th>الإجراء</th></tr></thead>
+                    <tbody id="vf-rows"><tr><td colspan="4" class="text-center text-muted py-4">اضغط "راجع كل الصور" للبدء.</td></tr></tbody>
+                </table></div>
+            </div>
+            <datalist id="vf-names">{% for n in exercise_names %}<option value="{{ n }}">{% endfor %}</datalist>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="vf-data">{{ items|tojson }}</script>
+<input type="hidden" id="vf-csrf" value="{{ csrf_token }}">
+<input type="hidden" id="vf-check-url" value="{{ url_for('admin_verify_images_check') }}">
+<input type="hidden" id="vf-relabel-url" value="{{ url_for('admin_relabel_exercise_image', image_id=0) }}">
+<input type="hidden" id="vf-delete-url" value="{{ url_for('admin_delete_exercise_image', image_id=0) }}">
+<script src="{{ url_for('static', filename='title_ocr.js') }}" defer></script>
+<script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='verify_images.js') }}"></script>
+</body>
+</html>
