@@ -395,7 +395,13 @@ def admin_unmatched_images():
             .order_by(ExerciseImage.exercise_label, ExerciseImage.id).all())
     catalog = _coverage_catalog(rows)
     groups = _unmatched_images(rows, catalog)
-    return render_template('admin_unmatched_images.html', groups=groups[:300], total=len(groups),
+    q = (request.args.get('q') or '').strip()
+    if q:
+        qk = q.casefold()
+        groups = [g for g in groups if qk in g['label'].casefold()]
+    for g in groups[:300]:
+        g['thumb'] = url_for('exercise_image_file', image_id=g['img_id'])
+    return render_template('admin_unmatched_images.html', groups=groups[:300], total=len(groups), q=q,
                            images_total=sum(g['n'] for g in groups),
                            exercise_names=sorted({c['label'] for c in catalog}, key=str.lower))
 

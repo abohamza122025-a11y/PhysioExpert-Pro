@@ -39,15 +39,21 @@
                 الصور دي اترفعت فعلاً لكن اسمها مختلف عن اسم أي تمرين في البروتوكولات، فمش بتظهر. اضغط على التمرين الصح وهيتربط في لحظتها <b>من غير ما الصفحة تتحمل تاني</b> (بيضيف اسم بديل بس، ومبيمسحش حاجة).
                 لو مفيش اقتراح مناسب، اكتب اسم التمرين في الخانة (فيه قائمة بالأسماء) واضغط Link.
             </div>
+            <form method="get" class="d-flex gap-2 mb-3" role="search">
+                <input type="search" name="q" id="ul-search" value="{{ q }}" class="form-control" placeholder="ابحث باسم الصورة..." autocomplete="off">
+                <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
+                {% if q %}<a class="btn btn-outline-secondary" href="{{ url_for('admin_unmatched_images') }}">مسح</a>{% endif %}
+            </form>
             <div id="ul-msg" class="small fw-bold mb-2" role="status"></div>
             <div class="card p-0 mb-4">
                 <div class="p-3 border-bottom"><b id="ul-count">{{ images_total }}</b> صورة / <b id="ul-groups">{{ total }}</b> اسم متبقي
                     {% if total > groups|length %}<span class="text-muted small"> (بيتعرض أول {{ groups|length }})</span>{% endif %}</div>
                 <div class="table-responsive"><table class="table table-sm align-middle mb-0">
-                    <thead><tr><th>اسم الصورة</th><th>عدد</th><th>اربطها بـ</th></tr></thead>
+                    <thead><tr><th style="width:90px">الصورة</th><th>اسم الصورة</th><th>عدد</th><th>اربطها بـ</th></tr></thead>
                     <tbody id="ul-rows">
                     {% for g in groups %}
                         <tr data-label="{{ g.label }}" data-n="{{ g.n }}">
+                            <td><a href="{{ g.thumb }}" target="_blank" rel="noopener"><img src="{{ g.thumb }}" alt="" loading="lazy" style="width:80px;height:80px;object-fit:cover;border-radius:8px;background:#eef"></a></td>
                             <td dir="auto" style="unicode-bidi: plaintext">{{ g.label }}</td>
                             <td>{{ g.n }}</td>
                             <td>
@@ -61,7 +67,7 @@
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="3" class="text-center text-success py-4"><i class="fas fa-circle-check me-1"></i> كل الصور مربوطة بتمارين.</td></tr>
+                        <tr><td colspan="4" class="text-center py-4">{% if q %}<span class="text-muted">مفيش نتائج للبحث.</span>{% else %}<span class="text-success"><i class="fas fa-circle-check me-1"></i> كل الصور مربوطة بتمارين.</span>{% endif %}</td></tr>
                     {% endfor %}
                     </tbody>
                 </table></div>

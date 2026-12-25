@@ -57,7 +57,9 @@ def test_unmatched_images_listed_and_linkable(client, make_user, ctx, monkeypatc
     html = client.get("/admin/exercise-images").get_data(as_text=True)
     assert 'id="unmatched"' in html and "/admin/exercise-images/unmatched" in html
     page = client.get("/admin/exercise-images/unmatched").get_data(as_text=True)
-    assert "Glute Bridging Exercise Variation" in page and 'unmatched_link.js' in page
+    assert "Glute Bridging Exercise Variation" in page and 'unmatched_link.js' in page and 'name="q"' in page and "<img" in page
+    assert "Glute Bridging Exercise Variation" in client.get("/admin/exercise-images/unmatched?q=bridging").get_data(as_text=True)
+    assert "Glute Bridging Exercise Variation" not in client.get("/admin/exercise-images/unmatched?q=zzz").get_data(as_text=True).split('id="ul-rows"')[1].split("</tbody>")[0]
     t = csrf_token(client)
     r = client.post("/admin/exercise-images/link", data={"csrf_token": t, "label": "Glute Bridging Exercise Variation", "exercise": "Gluteal Bridges"},
                     headers={"X-Requested-With": "fetch"})

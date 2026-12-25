@@ -22,6 +22,13 @@
         say('فشل الربط: ' + e.message + ' (لو الصفحة قديمة حدّثها).', false);
       });
   }
+  var search = document.getElementById('ul-search');
+  if (search) search.addEventListener('input', function () {
+    var k = search.value.trim().toLowerCase();
+    rows.querySelectorAll('tr[data-label]').forEach(function (tr) {
+      tr.style.display = !k || tr.getAttribute('data-label').toLowerCase().indexOf(k) !== -1 ? '' : 'none';
+    });
+  });
   rows.addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b) return;
     var tr = b.closest('tr');
