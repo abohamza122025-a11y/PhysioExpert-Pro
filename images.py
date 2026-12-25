@@ -649,7 +649,7 @@ def _ingest_one(fname, raw_in, ctx, label_override=None):
     return info
 
 
-BULK_MAX_FILES = 150
+BULK_MAX_FILES = 500
 BULK_MAX_MEMBER = 8 * 1024 * 1024
 BULK_MAX_TOTAL = 200 * 1024 * 1024
 BULK_TIME_BUDGET = 45       # ثواني: بعدها نوقف ونكمل في رفعة تانية (الصور اللي اترفعت بتتخطى)
