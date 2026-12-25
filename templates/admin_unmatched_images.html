@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unlinked images - Physio Expert Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f4f7f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .admin-sidebar { background: #1e3c72; color: white; min-height: 100vh; padding: 20px; }
+        .card { border-radius: 15px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 admin-sidebar d-none d-md-block">
+            <h4 class="fw-bold mb-5 mt-3 text-center">ADMIN PANEL</h4>
+            <nav class="nav flex-column">
+                <a class="nav-link text-white mb-3" href="/"><i class="fas fa-home me-2"></i> View Site</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-gauge me-2"></i> Dashboard</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-images me-2"></i> Exercise Images</a>
+                <a class="nav-link text-white mb-3 fw-bold" href="{{ url_for('admin_unmatched_images') }}"><i class="fas fa-link-slash me-2"></i> Unlinked Images</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_image_converter') }}"><i class="fas fa-file-image me-2"></i> WebP Converter</a>
+                <form method="POST" action="{{ url_for('logout') }}" class="mt-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="nav-link text-white btn btn-link text-start"><i class="fas fa-sign-out-alt me-2"></i> Logout</button>
+                </form>
+            </nav>
+        </div>
+
+        <div class="col-md-10 p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <h3 class="mb-0 text-primary"><i class="fas fa-link-slash me-2"></i> Unlinked images</h3>
+                <a class="btn btn-outline-primary" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-arrow-left me-1"></i> Exercise Images</a>
+            </div>
+            <div class="alert alert-info small">
+                الصور دي اترفعت فعلاً لكن اسمها مختلف عن اسم أي تمرين في البروتوكولات، فمش بتظهر. اضغط على التمرين الصح وهيتربط في لحظتها <b>من غير ما الصفحة تتحمل تاني</b> (بيضيف اسم بديل بس، ومبيمسحش حاجة).
+                لو مفيش اقتراح مناسب، اكتب اسم التمرين في الخانة (فيه قائمة بالأسماء) واضغط Link.
+            </div>
+            <div id="ul-msg" class="small fw-bold mb-2" role="status"></div>
+            <div class="card p-0 mb-4">
+                <div class="p-3 border-bottom"><b id="ul-count">{{ images_total }}</b> صورة / <b id="ul-groups">{{ total }}</b> اسم متبقي
+                    {% if total > groups|length %}<span class="text-muted small"> (بيتعرض أول {{ groups|length }})</span>{% endif %}</div>
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>اسم الصورة</th><th>عدد</th><th>اربطها بـ</th></tr></thead>
+                    <tbody id="ul-rows">
+                    {% for g in groups %}
+                        <tr data-label="{{ g.label }}" data-n="{{ g.n }}">
+                            <td dir="auto" style="unicode-bidi: plaintext">{{ g.label }}</td>
+                            <td>{{ g.n }}</td>
+                            <td>
+                                {% for sg in g.suggestions %}
+                                <button type="button" class="btn btn-sm btn-outline-success mb-1 ul-link" data-exercise="{{ sg }}">{{ sg }}</button>
+                                {% endfor %}
+                                <div class="input-group input-group-sm mt-1" style="max-width:420px">
+                                    <input class="form-control ul-custom" list="ul-names" placeholder="اسم تمرين تاني...">
+                                    <button type="button" class="btn btn-outline-primary ul-link-custom">Link</button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3" class="text-center text-success py-4"><i class="fas fa-circle-check me-1"></i> كل الصور مربوطة بتمارين.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table></div>
+            </div>
+            <datalist id="ul-names">{% for n in exercise_names %}<option value="{{ n }}">{% endfor %}</datalist>
+        </div>
+    </div>
+</div>
+<input type="hidden" id="ul-csrf" value="{{ csrf_token }}">
+<input type="hidden" id="ul-url" value="{{ url_for('admin_link_exercise_images') }}">
+<script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='unmatched_link.js') }}"></script>
+</body>
+</html>

@@ -364,20 +364,40 @@ def _unmatched_images(rows, catalog):
 @app.route('/admin/exercise-images/link', methods=['POST'], endpoint='admin_link_exercise_images')
 @admin_required
 def admin_link_exercise_images():
-    """ربط صور اسمها مش مطابق بتمرين في البروتوكول: بنضيف اسم التمرين كاسم بديل لكل صور المجموعة."""
+    """ربط صور اسمها مش مطابق بتمرين في البروتوكول: بنضيف اسم التمرين كاسم بديل لكل صور المجموعة.
+    من الصفحة بيشتغل بـ fetch (من غير إعادة تحميل) وبيرجّع JSON."""
+    from flask import jsonify
+    wants_json = request.headers.get('X-Requested-With') == 'fetch'
     src = ex_key((request.form.get('label') or '').strip())
     target = (request.form.get('exercise') or '').strip()[:250]
     if not src or not target:
+        if wants_json:
+            return jsonify(ok=False, error='Choose the exercise to link to.'), 400
         flash('Choose the exercise to link to.', 'danger')
-        return _exercise_images_redirect()
+        return redirect(url_for('admin_unmatched_images'))
     rows = ExerciseImage.query.filter_by(exercise_key=src).all()
     for r in rows:
         existing = split_aliases(r.aliases or '')
         if ex_key(target) not in {ex_key(a) for a in existing}:
             r.aliases = ' | '.join(existing + [target])[:2000]
     db.session.commit()
+    if wants_json:
+        return jsonify(ok=True, linked=len(rows), exercise=target)
     flash(f'{len(rows)} image(s) linked to "{target}".', 'success')
-    return _exercise_images_redirect()
+    return redirect(url_for('admin_unmatched_images'))
+
+
+@app.route('/admin/exercise-images/unmatched', endpoint='admin_unmatched_images')
+@admin_required
+def admin_unmatched_images():
+    """صفحة منفصلة: الصور اللي اسمها مش مطابق لأي تمرين، مع ربط بضغطة من غير إعادة تحميل."""
+    rows = (ExerciseImage.query.with_entities(ExerciseImage.id, ExerciseImage.exercise_label, ExerciseImage.aliases)
+            .order_by(ExerciseImage.exercise_label, ExerciseImage.id).all())
+    catalog = _coverage_catalog(rows)
+    groups = _unmatched_images(rows, catalog)
+    return render_template('admin_unmatched_images.html', groups=groups[:300], total=len(groups),
+                           images_total=sum(g['n'] for g in groups),
+                           exercise_names=sorted({c['label'] for c in catalog}, key=str.lower))
 
 
 def _render_admin_images(q='', prefill='', report=None, show='all'):
@@ -404,7 +424,7 @@ def _render_admin_images(q='', prefill='', report=None, show='all'):
         if c['img_id']:
             c['thumb'] = url_for('exercise_image_file', image_id=c['img_id'])
     return render_template('admin_exercise_images.html', images=images, catalog=view[:1000], catalog_shown=len(view),
-                           unmatched=unmatched[:150], unmatched_total=len(unmatched), unmatched_images=sum(g['n'] for g in unmatched),
+                           unmatched_total=len(unmatched), unmatched_images=sum(g['n'] for g in unmatched),
                            show=show, with_total=with_n, without_total=total - with_n,
                            total=total, covered=with_n, prefill=prefill, q=q, report=report,
                            names_with=sorted((c['label'] for c in catalog if c['n']), key=str.lower),
