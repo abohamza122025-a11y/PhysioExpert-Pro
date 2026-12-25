@@ -66,19 +66,49 @@
   /* لافتة العنوان: أطول شريط أفقي غامق (نص أبيض عليه) - زي الكروت. بنقصّه ونقراه لوحده فبيبقى أدق بكتير */
   function bannerCrop(c) {
     var g = c.getContext('2d'), W = c.width, H = c.height, x0 = Math.round(W * 0.1), x1 = Math.round(W * 0.9);
-    var d = g.getImageData(x0, 0, x1 - x0, H).data, w = x1 - x0, best = null, run = null;
+    var d = g.getImageData(x0, 0, x1 - x0, H).data, w = x1 - x0, best = null, run = null, runs = [];
     var gap = 0;
     for (var y = 0; y < H; y++) {
       var dark = 0;
       for (var x = 0; x < w; x += 3) { var i = (y * w + x) * 4; if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 110) dark++; }
       if (dark / Math.ceil(w / 3) > 0.3) { if (!run) run = { y0: y, y1: y }; run.y1 = y; gap = 0; }   /* صفوف فيها حروف بيضا بتقلّل الغامق، فنسامح */
-      else if (run && ++gap > 6) { if (!best || run.y1 - run.y0 > best.y1 - best.y0) best = run; run = null; gap = 0; }
+      else if (run && ++gap > 6) { runs.push(run); run = null; gap = 0; }
     }
-    if (run && (!best || run.y1 - run.y0 > best.y1 - best.y0)) best = run;
+    if (run) runs.push(run);
+    /* العنوان في أعلى الصورة: نختار أعلى شريط حجمه قريب من أكبر شريط (مش بس الأطول، لأن في كروت فيها شرائط تانية زي USED IN PROTOCOLS) */
+    runs = runs.filter(function (r) { return r.y1 - r.y0 >= H * 0.05 && r.y1 - r.y0 <= H * 0.5; });
+    var maxH = runs.reduce(function (m, r) { return Math.max(m, r.y1 - r.y0); }, 0);
+    runs.sort(function (a, b) { return a.y0 - b.y0; });
+    for (var ri = 0; ri < runs.length; ri++) if (runs[ri].y1 - runs[ri].y0 >= maxH * 0.6) { best = runs[ri]; break; }
+    if (!best) return null;
     if (!best || best.y1 - best.y0 < H * 0.05 || best.y1 - best.y0 > H * 0.5) return null;
     var pad = 6, y0 = Math.max(0, best.y0 - pad), h = Math.min(H, best.y1 + pad) - y0;
-    var o = document.createElement('canvas'); o.width = W; o.height = h; o.getContext('2d').drawImage(c, 0, y0, W, h, 0, 0, W, h);
-    return invertCanvas(o);
+    /* نحدد المدى الأفقي للشريط الغامق نفسه (من غير اللوجو/الخلفية البيضا اللي على جنبه) */
+    var d2 = g.getImageData(0, best.y0, W, Math.max(1, best.y1 - best.y0)).data, rowsN = Math.max(1, best.y1 - best.y0), cols = new Array(W), x;
+    for (x = 0; x < W; x++) {
+      var dk = 0;
+      for (var yy = 0; yy < rowsN; yy += 2) { var j = (yy * W + x) * 4; if (0.299 * d2[j] + 0.587 * d2[j + 1] + 0.114 * d2[j + 2] < 110) dk++; }
+      cols[x] = dk / Math.ceil(rowsN / 2) > 0.45;
+    }
+    var seg = null, cur = null, miss = 0;
+    for (x = 0; x < W; x++) {
+      if (cols[x]) { if (!cur) cur = { a: x, b: x }; cur.b = x; miss = 0; }
+      else if (cur && ++miss > 10) { if (!seg || cur.b - cur.a > seg.b - seg.a) seg = cur; cur = null; miss = 0; }
+    }
+    if (cur && (!seg || cur.b - cur.a > seg.b - seg.a)) seg = cur;
+    if (!seg || seg.b - seg.a < W * 0.2) seg = { a: 0, b: W - 1 };
+    function piece(xa, xb) {
+      var w = Math.max(8, xb - xa), sc = Math.max(1, Math.min(2, 1600 / w));
+      var o = document.createElement('canvas'); o.width = Math.round(w * sc); o.height = Math.round(h * sc);
+      var og = o.getContext('2d'); og.fillStyle = '#fff'; og.fillRect(0, 0, o.width, o.height);
+      og.drawImage(c, xa, y0, w, h, 0, 0, o.width, o.height);
+      return invertCanvas(o);
+    }
+    /* العنوان الإنجليزي بيكون في أول ~70% من الشريط؛ الجزء العربي في الآخر بيبوّظ القراءة، فنجرّب الجزء الأول الأول */
+    return [piece(seg.a, seg.a + Math.round((seg.b - seg.a) * 0.7)), piece(seg.a, seg.b)];
+  }
+  function garbage(t) {   /* كلمة فيها حروف كبيرة وصغيرة متلخبطة (YsSsig) = قراءة غلط */
+    return t.split(' ').some(function (w) { return (w.match(/[A-Z]/g) || []).length >= 2 && (w.match(/[a-z]/g) || []).length >= 2 && !/^[A-Z][a-z]+[A-Z][a-z]+$/.test(w) && !/^(Mc|Mac)[A-Z]/.test(w); }) || /\b(\w+) \1\b/i.test(t);
   }
   function cleanTitle(t) {
     return (t || '').replace(/[^A-Za-z0-9 \-\/()&,'.]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
@@ -95,15 +125,19 @@
       if (!w) return '';
       return canvasFor(file, 1100).then(function (c) {
         if (!c) return '';
-        var crop = bannerCrop(c);
-        function tryBanner(psm) {
-          return w.setParameters({ tessedit_pageseg_mode: psm }).then(function () { return w.recognize(crop); }).then(function (r) {
+        var crops = bannerCrop(c) || [];
+        function tryCrop(cv, psm) {
+          return w.setParameters({ tessedit_pageseg_mode: psm }).then(function () { return w.recognize(cv); }).then(function (r) {
             var t = cleanTitle(r.data.text);
-            return (r.data.confidence >= 70 && /[A-Za-z]{3}/.test(t) && !BRAND.test(t)) ? t : '';
+            return (r.data.confidence >= 65 && /[A-Za-z]{3}/.test(t) && !BRAND.test(t) && !garbage(t)) ? t : '';
           });
         }
-        var first = crop ? tryBanner('6').then(function (t) { return t || tryBanner('7'); }) : Promise.resolve('');
-        return first.then(function (t) { return t || fullPage(w, c); }).then(function (t) { return t && t.length >= 5 ? t : ''; }).catch(function () { return ''; });
+        var first = Promise.resolve('');
+        crops.forEach(function (cv) {
+          first = first.then(function (t) { return t || tryCrop(cv, '7'); }).then(function (t) { return t || tryCrop(cv, '6'); });
+        });
+        return first.then(function (t) { return t || fullPage(w, c); })
+          .then(function (t) { return t && t.length >= 5 && !garbage(t) ? t : ''; }).catch(function () { return ''; });
       });
     });
   }
