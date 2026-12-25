@@ -42,3 +42,22 @@ def test_add_form_accepts_many_images(client, make_user, ctx):
     client.post("/admin/exercise-images/add", data={"csrf_token": t, "exercise": "Too Many", "image": [png(i) for i in range(51)]},
                 content_type="multipart/form-data")
     assert ctx.ExerciseImage.query.filter_by(exercise_label="Too Many").count() == 0
+
+
+def test_unmatched_images_listed_and_linkable(client, make_user, ctx, monkeypatch):
+    import images
+    from conftest import csrf_token
+    monkeypatch.setattr(images, "collect_exercise_names", lambda: {images.ex_key("Gluteal Bridges"): ("Gluteal Bridges", 3)})
+    make_user(email="admin4@example.com", is_admin=True)
+    login(client, email="admin4@example.com")
+    for n in range(2):
+        ctx.db.session.add(ctx.ExerciseImage(exercise_key=images.ex_key("Glute Bridging Exercise Variation"), exercise_label="Glute Bridging Exercise Variation",
+                                             data=b"x", size_kb=1, mime="image/webp", sort_order=n))
+    ctx.db.session.commit()
+    html = client.get("/admin/exercise-images").get_data(as_text=True)
+    assert 'id="unmatched"' in html and "Glute Bridging Exercise Variation" in html
+    t = csrf_token(client)
+    r = client.post("/admin/exercise-images/link", data={"csrf_token": t, "label": "Glute Bridging Exercise Variation", "exercise": "Gluteal Bridges"})
+    assert r.status_code == 302
+    html = client.get("/admin/exercise-images").get_data(as_text=True)
+    assert 'id="unmatched"' not in html

@@ -267,6 +267,36 @@
                 </form>
             </div>
 
+            {# ---------- images not linked to any protocol exercise ---------- #}
+            {% if unmatched %}
+            <div class="card mb-4 border-warning" id="unmatched">
+                <div class="card-header bg-warning p-3"><h5 class="mb-0"><i class="fas fa-link-slash me-1"></i> صور اسمها مش مطابق لأي تمرين ({{ unmatched_images }} صورة / {{ unmatched_total }} اسم)</h5></div>
+                <div class="p-3 small text-muted">الصور دي اترفعت فعلاً، لكن مش بتظهر في أي بروتوكول لأن اسمها مختلف عن اسم التمرين. اضغط على الاسم المقترح عشان تربطها (مش بيمسح ولا بيغير حاجة، بيضيف اسم بديل بس).</div>
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>اسم الصورة</th><th>عدد</th><th>اربطها بـ</th></tr></thead>
+                    <tbody>
+                    {% for g in unmatched %}
+                        <tr>
+                            <td dir="auto" style="unicode-bidi: plaintext">{{ g.label }}</td>
+                            <td>{{ g.n }}</td>
+                            <td>
+                                {% for sg in g.suggestions %}
+                                <form method="post" action="{{ url_for('admin_link_exercise_images') }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="label" value="{{ g.label }}">
+                                    <input type="hidden" name="exercise" value="{{ sg }}">
+                                    <button class="btn btn-sm btn-outline-success mb-1" type="submit">{{ sg }}</button>
+                                </form>
+                                {% else %}<span class="text-muted">مفيش اقتراح قريب - عدّل اسم الصورة من القائمة تحت</span>{% endfor %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table></div>
+                {% if unmatched_total > unmatched|length %}<div class="p-3 small text-muted">بيتعرض أول {{ unmatched|length }} من {{ unmatched_total }}.</div>{% endif %}
+            </div>
+            {% endif %}
+
             {# ---------- coverage table: with / without image ---------- #}
                 <script nonce="{{ csp_nonce }}" type="application/json" id="names-without">{{ names_without|tojson }}</script>
                 <script nonce="{{ csp_nonce }}" type="application/json" id="names-with">{{ names_with|tojson }}</script>

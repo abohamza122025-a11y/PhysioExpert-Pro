@@ -337,6 +337,49 @@ def _coverage_catalog(rows=None):
     return cat
 
 
+def _unmatched_images(rows, catalog):
+    """صور مش مربوطة بأي تمرين في البروتوكولات (الاسم/الأسماء البديلة مش مطابقة)، مجمّعة بالاسم، مع أقرب تمارين مقترحة."""
+    from difflib import SequenceMatcher
+    from image_match import _core
+    known = collect_exercise_names()
+    groups = {}
+    for r in rows:
+        keys = _image_keys(r.exercise_label, r.aliases)
+        if keys & set(known):
+            continue
+        g = groups.setdefault(ex_key(r.exercise_label), dict(label=r.exercise_label, n=0, img_id=r.id))
+        g['n'] += 1
+    missing = [c['label'] for c in catalog if not c['n']] or [c['label'] for c in catalog]
+    cores = {m: ' '.join(sorted(_core(m))) for m in missing}
+    out = []
+    for g in groups.values():
+        me = ' '.join(sorted(_core(g['label'])))
+        scored = sorted(((SequenceMatcher(None, me, cm).ratio(), m) for m, cm in cores.items() if cm and me), reverse=True)[:3]
+        g['suggestions'] = [m for sc, m in scored if sc >= 0.5]
+        out.append(g)
+    out.sort(key=lambda g: (-g['n'], g['label'].lower()))
+    return out
+
+
+@app.route('/admin/exercise-images/link', methods=['POST'], endpoint='admin_link_exercise_images')
+@admin_required
+def admin_link_exercise_images():
+    """ربط صور اسمها مش مطابق بتمرين في البروتوكول: بنضيف اسم التمرين كاسم بديل لكل صور المجموعة."""
+    src = ex_key((request.form.get('label') or '').strip())
+    target = (request.form.get('exercise') or '').strip()[:250]
+    if not src or not target:
+        flash('Choose the exercise to link to.', 'danger')
+        return _exercise_images_redirect()
+    rows = ExerciseImage.query.filter_by(exercise_key=src).all()
+    for r in rows:
+        existing = split_aliases(r.aliases or '')
+        if ex_key(target) not in {ex_key(a) for a in existing}:
+            r.aliases = ' | '.join(existing + [target])[:2000]
+    db.session.commit()
+    flash(f'{len(rows)} image(s) linked to "{target}".', 'success')
+    return _exercise_images_redirect()
+
+
 def _render_admin_images(q='', prefill='', report=None, show='all'):
     qk = q.casefold()
     rows = (ExerciseImage.query.with_entities(ExerciseImage.id, ExerciseImage.exercise_label, ExerciseImage.aliases,
@@ -350,6 +393,7 @@ def _render_admin_images(q='', prefill='', report=None, show='all'):
         if not qk or qk in f"{item['label']} {item['aliases']} {item['caption']}".casefold():
             images.append(item)
     catalog = _coverage_catalog(rows)
+    unmatched = _unmatched_images(rows, catalog)
     total = len(catalog)
     with_n = sum(1 for c in catalog if c['n'])
     show = show if show in ('all', 'with', 'without') else 'all'
@@ -360,6 +404,7 @@ def _render_admin_images(q='', prefill='', report=None, show='all'):
         if c['img_id']:
             c['thumb'] = url_for('exercise_image_file', image_id=c['img_id'])
     return render_template('admin_exercise_images.html', images=images, catalog=view[:1000], catalog_shown=len(view),
+                           unmatched=unmatched[:150], unmatched_total=len(unmatched), unmatched_images=sum(g['n'] for g in unmatched),
                            show=show, with_total=with_n, without_total=total - with_n,
                            total=total, covered=with_n, prefill=prefill, q=q, report=report,
                            names_with=sorted((c['label'] for c in catalog if c['n']), key=str.lower),
