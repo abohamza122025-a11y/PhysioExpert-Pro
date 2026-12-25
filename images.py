@@ -387,6 +387,24 @@ def admin_link_exercise_images():
     return redirect(url_for('admin_unmatched_images'))
 
 
+@app.route('/admin/exercise-images/suggest', endpoint='admin_suggest_exercise')
+@admin_required
+def admin_suggest_exercise():
+    """أقرب تمارين البروتوكولات لنص (مثلاً الاسم المقروء من الصورة): JSON فيه exact (مطابقة مؤكدة) و matches."""
+    from flask import jsonify
+    from difflib import SequenceMatcher
+    from image_match import _core, same_exercise
+    text = re.sub(r'\s+', ' ', (request.args.get('text') or '')).strip()[:250]
+    if len(text) < 3:
+        return jsonify(ok=True, text=text, exact=[], matches=[])
+    names = sorted({v[0] for v in collect_exercise_names().values()}, key=str.lower)
+    me = ' '.join(sorted(_core(text)))
+    exact = [n for n in names if same_exercise(text, n)]
+    scored = sorted(((SequenceMatcher(None, me, ' '.join(sorted(_core(n)))).ratio(), n) for n in names if me and _core(n)), reverse=True)
+    matches = [n for sc, n in scored if sc >= 0.5 and n not in exact][:5]
+    return jsonify(ok=True, text=text, exact=exact[:5], matches=matches)
+
+
 @app.route('/admin/exercise-images/unmatched', endpoint='admin_unmatched_images')
 @admin_required
 def admin_unmatched_images():

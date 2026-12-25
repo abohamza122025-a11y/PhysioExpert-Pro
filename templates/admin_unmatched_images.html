@@ -44,6 +44,10 @@
                 <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
                 {% if q %}<a class="btn btn-outline-secondary" href="{{ url_for('admin_unmatched_images') }}">مسح</a>{% endif %}
             </form>
+            <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
+                <button type="button" id="ul-ocr-all" class="btn btn-outline-dark"><i class="fas fa-wand-magic-sparkles me-1"></i> اقرأ الاسم من كل الصور المعروضة</button>
+                <span class="small text-muted">القراءة بتتم في متصفحك (بتحتاج إنترنت لتحميل أداة القراءة أول مرة)، وبتقرأ العنوان المكتوب فوق الصورة.</span>
+            </div>
             <div id="ul-msg" class="small fw-bold mb-2" role="status"></div>
             <div class="card p-0 mb-4">
                 <div class="p-3 border-bottom"><b id="ul-count">{{ images_total }}</b> صورة / <b id="ul-groups">{{ total }}</b> اسم متبقي
@@ -52,7 +56,7 @@
                     <thead><tr><th style="width:90px">الصورة</th><th>اسم الصورة</th><th>عدد</th><th>اربطها بـ</th></tr></thead>
                     <tbody id="ul-rows">
                     {% for g in groups %}
-                        <tr data-label="{{ g.label }}" data-n="{{ g.n }}">
+                        <tr data-label="{{ g.label }}" data-n="{{ g.n }}" data-img="{{ g.thumb }}">
                             <td><a href="{{ g.thumb }}" target="_blank" rel="noopener"><img src="{{ g.thumb }}" alt="" loading="lazy" style="width:80px;height:80px;object-fit:cover;border-radius:8px;background:#eef"></a></td>
                             <td dir="auto" style="unicode-bidi: plaintext">{{ g.label }}</td>
                             <td>{{ g.n }}</td>
@@ -60,6 +64,7 @@
                                 {% for sg in g.suggestions %}
                                 <button type="button" class="btn btn-sm btn-outline-success mb-1 ul-link" data-exercise="{{ sg }}">{{ sg }}</button>
                                 {% endfor %}
+                                <div class="ul-ocr mb-1"><button type="button" class="btn btn-sm btn-outline-dark ul-read"><i class="fas fa-eye me-1"></i> اقرأ الاسم من الصورة</button> <span class="ul-read-out small"></span></div>
                                 <div class="input-group input-group-sm mt-1" style="max-width:420px">
                                     <input class="form-control ul-custom" list="ul-names" placeholder="اسم تمرين تاني...">
                                     <button type="button" class="btn btn-outline-primary ul-link-custom">Link</button>
@@ -78,6 +83,8 @@
 </div>
 <input type="hidden" id="ul-csrf" value="{{ csrf_token }}">
 <input type="hidden" id="ul-url" value="{{ url_for('admin_link_exercise_images') }}">
+<input type="hidden" id="ul-suggest" value="{{ url_for('admin_suggest_exercise') }}">
+<script src="{{ url_for('static', filename='title_ocr.js') }}" defer></script>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='unmatched_link.js') }}"></script>
 </body>
 </html>

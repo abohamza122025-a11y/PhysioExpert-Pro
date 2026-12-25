@@ -67,3 +67,15 @@ def test_unmatched_images_listed_and_linkable(client, make_user, ctx, monkeypatc
     html = client.get("/admin/exercise-images").get_data(as_text=True)
     assert 'id="unmatched"' not in html
     assert client.get("/static/unmatched_link.js").status_code == 200
+
+
+def test_suggest_endpoint(client, make_user, ctx, monkeypatch):
+    import images
+    monkeypatch.setattr(images, "collect_exercise_names", lambda: {images.ex_key("Gluteal Bridges"): ("Gluteal Bridges", 3), images.ex_key("Pelvic Tilts"): ("Pelvic Tilts", 2)})
+    make_user(email="admin5@example.com", is_admin=True)
+    login(client, email="admin5@example.com")
+    j = client.get("/admin/exercise-images/suggest?text=Pelvic%20Tilt%20Exercise").get_json()
+    assert j["ok"] and "Pelvic Tilts" in (j["exact"] + j["matches"])
+    assert client.get("/admin/exercise-images/suggest?text=ab").get_json()["matches"] == []
+    page = client.get("/admin/exercise-images/unmatched").get_data(as_text=True)
+    assert "title_ocr.js" in page and 'id="ul-suggest"' in page

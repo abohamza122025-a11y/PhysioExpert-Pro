@@ -29,10 +29,44 @@
       tr.style.display = !k || tr.getAttribute('data-label').toLowerCase().indexOf(k) !== -1 ? '' : 'none';
     });
   });
+  var suggestUrl = document.getElementById('ul-suggest').value;
+  function readOne(tr) {
+    var out = tr.querySelector('.ul-read-out'), btn = tr.querySelector('.ul-read');
+    if (!window.PhysioTitleOcr) { out.textContent = ' أداة القراءة لسه بتتحمل، جرّب تاني.'; return Promise.resolve(); }
+    btn.disabled = true; out.textContent = ' بيقرأ...';
+    return fetch(tr.getAttribute('data-img'), { credentials: 'same-origin' }).then(function (r) { return r.blob(); })
+      .then(function (b) { return window.PhysioTitleOcr.readTitle(new File([b], 'x.webp', { type: b.type || 'image/webp' })); })
+      .then(function (text) {
+        if (!text) { out.textContent = ' ما قدرتش أقرأ اسم من الصورة.'; return; }
+        return fetch(suggestUrl + '?text=' + encodeURIComponent(text), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+          out.textContent = ''; var lab = document.createElement('b'); lab.textContent = ' الاسم في الصورة: ' + text + ' '; out.appendChild(lab);
+          var any = false;
+          (j.exact || []).concat(j.matches || []).forEach(function (n, i) {
+            any = true; var bt = document.createElement('button'); bt.type = 'button';
+            bt.className = 'btn btn-sm mb-1 me-1 ul-link ' + (i < (j.exact || []).length ? 'btn-success' : 'btn-outline-success');
+            bt.setAttribute('data-exercise', n); bt.textContent = n; out.appendChild(bt);
+          });
+          if (!any) out.appendChild(document.createTextNode('(مفيش تمرين مطابق لده في البروتوكولات)'));
+        });
+      })
+      .catch(function () { out.textContent = ' فشلت القراءة.'; })
+      .then(function () { btn.disabled = false; });
+  }
+  var allBtn = document.getElementById('ul-ocr-all');
+  if (allBtn) allBtn.addEventListener('click', function () {
+    var trs = Array.prototype.slice.call(rows.querySelectorAll('tr[data-label]')).filter(function (t) { return t.style.display !== 'none'; });
+    allBtn.disabled = true; var i = 0;
+    (function step() {
+      if (i >= trs.length) { allBtn.disabled = false; say('خلصت قراءة ' + trs.length + ' صورة.', true); return; }
+      say('بيقرأ ' + (i + 1) + ' / ' + trs.length + '...', true);
+      readOne(trs[i++]).then(step);
+    })();
+  });
   rows.addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b) return;
     var tr = b.closest('tr');
-    if (b.classList.contains('ul-link')) link(tr, b.getAttribute('data-exercise'), b);
+    if (b.classList.contains('ul-read')) readOne(tr);
+    else if (b.classList.contains('ul-link')) link(tr, b.getAttribute('data-exercise'), b);
     else if (b.classList.contains('ul-link-custom')) link(tr, tr.querySelector('.ul-custom').value.trim(), b);
   });
 })();
