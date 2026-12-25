@@ -268,10 +268,40 @@
             </div>
 
             {# ---------- coverage table: with / without image ---------- #}
+                <script nonce="{{ csp_nonce }}" type="application/json" id="names-without">{{ names_without|tojson }}</script>
+                <script nonce="{{ csp_nonce }}" type="application/json" id="names-with">{{ names_with|tojson }}</script>
+                <script nonce="{{ csp_nonce }}">
+                (function () {
+                    function load(id) { try { return JSON.parse(document.getElementById(id).textContent); } catch (e) { return []; } }
+                    var lists = { without: load('names-without'), 'with': load('names-with') };
+                    var msg = document.getElementById('copy-msg');
+                    function fallback(text) {
+                        var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+                        document.body.appendChild(t); t.select(); var ok = false;
+                        try { ok = document.execCommand('copy'); } catch (e) {}
+                        document.body.removeChild(t); return ok;
+                    }
+                    document.querySelectorAll('#copy-names [data-copy]').forEach(function (b) {
+                        b.addEventListener('click', function () {
+                            var names = lists[b.getAttribute('data-copy')], text = names.join('\n');
+                            function done(ok) { msg.className = 'small fw-bold ' + (ok ? 'text-success' : 'text-danger'); msg.textContent = ok ? 'تم نسخ ' + names.length + ' اسم' : 'فشل النسخ'; }
+                            if (!names.length) { msg.className = 'small fw-bold text-muted'; msg.textContent = 'القائمة فاضية'; return; }
+                            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallback(text)); });
+                            else done(fallback(text));
+                        });
+                    });
+                })();
+                </script>
             <div class="card mb-5" id="coverage">
                 <div class="card-header bg-dark text-white p-3 rounded-top d-flex flex-wrap gap-2 justify-content-between align-items-center">
                     <h5 class="mb-0">Exercises and their images</h5>
                     <a class="btn btn-sm btn-outline-light" href="{{ url_for('admin_exercise_coverage_csv', show=show) }}"><i class="fas fa-file-csv me-1"></i> Download this list (CSV)</a>
+                </div>
+                <div class="p-3 border-bottom d-flex flex-wrap gap-2 align-items-center" id="copy-names">
+                    <span class="small text-muted me-1">نسخ الأسماء (كل اسم في سطر):</span>
+                    <button type="button" class="btn btn-sm btn-warning" data-copy="without"><i class="fas fa-copy me-1"></i> Copy names WITHOUT image <span class="badge bg-light text-dark">{{ names_without|length }}</span></button>
+                    <button type="button" class="btn btn-sm btn-success" data-copy="with"><i class="fas fa-copy me-1"></i> Copy names WITH image <span class="badge bg-light text-dark">{{ names_with|length }}</span></button>
+                    <span class="small fw-bold" id="copy-msg" role="status"></span>
                 </div>
                 <div class="p-3 border-bottom d-flex flex-wrap gap-2">
                     <a class="btn btn-sm {{ 'btn-primary' if show == 'all' else 'btn-outline-primary' }}" href="{{ url_for('admin_exercise_images', show='all', q=q) }}#coverage">All <span class="badge bg-light text-dark">{{ total }}</span></a>

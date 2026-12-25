@@ -362,6 +362,8 @@ def _render_admin_images(q='', prefill='', report=None, show='all'):
     return render_template('admin_exercise_images.html', images=images, catalog=view[:1000], catalog_shown=len(view),
                            show=show, with_total=with_n, without_total=total - with_n,
                            total=total, covered=with_n, prefill=prefill, q=q, report=report,
+                           names_with=sorted((c['label'] for c in catalog if c['n']), key=str.lower),
+                           names_without=sorted((c['label'] for c in catalog if not c['n']), key=str.lower),
                            exercise_names=sorted({c['label'] for c in catalog}, key=str.lower),
                            batches=_upload_batches())
 
