@@ -21,3 +21,24 @@ def test_copy_names_lists(client, make_user, ctx):
     html = client.get("/admin/exercise-images").get_data(as_text=True)
     assert 'data-copy="without"' in html and 'data-copy="with"' in html
     assert 'id="names-without"' in html and 'id="names-with"' in html
+
+
+def test_add_form_accepts_many_images(client, make_user, ctx):
+    import io
+    from PIL import Image
+    from conftest import csrf_token
+    make_user(email="admin3@example.com", is_admin=True)
+    login(client, email="admin3@example.com")
+
+    def png(i):
+        b = io.BytesIO(); Image.new("RGB", (40, 40), (i * 5 % 255, 10, 10)).save(b, "PNG"); b.seek(0)
+        return (b, f"x{i}.png")
+    t = csrf_token(client)
+    r = client.post("/admin/exercise-images/add", data={"csrf_token": t, "exercise": "Many Test", "image": [png(i) for i in range(20)]},
+                    content_type="multipart/form-data")
+    assert r.status_code == 302
+    assert ctx.ExerciseImage.query.filter_by(exercise_label="Many Test").count() == 20
+    t = csrf_token(client)
+    client.post("/admin/exercise-images/add", data={"csrf_token": t, "exercise": "Too Many", "image": [png(i) for i in range(51)]},
+                content_type="multipart/form-data")
+    assert ctx.ExerciseImage.query.filter_by(exercise_label="Too Many").count() == 0

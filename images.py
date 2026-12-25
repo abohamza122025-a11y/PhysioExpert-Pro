@@ -726,6 +726,7 @@ def admin_bulk_exercise_images():
 
 
 MULTI_MAX_FILES = 12
+ADD_MAX_FILES = 50          # صور لتمرين واحد في الطلب؛ الطلب كله محدود بـ MAX_CONTENT_LENGTH (16MB)
 
 
 @app.route('/admin/exercise-images/upload-multi', methods=['POST'], endpoint='admin_upload_multi_images')
@@ -775,9 +776,12 @@ def admin_add_exercise_image():
     label = (request.form.get('exercise') or '').strip()[:250]
     aliases = (request.form.get('aliases') or '').strip()[:2000]
     caption = (request.form.get('caption') or '').strip()[:250]
-    files = [f for f in request.files.getlist('image') if f and f.filename][:6]
+    files = [f for f in request.files.getlist('image') if f and f.filename]
     if not label or not files:
         flash('Choose an exercise and at least one image.', 'danger')
+        return _exercise_images_redirect()
+    if len(files) > ADD_MAX_FILES:
+        flash(f'Up to {ADD_MAX_FILES} images at a time (you chose {len(files)}). Nothing was saved - split them into smaller groups.', 'danger')
         return _exercise_images_redirect()
     created = []
     try:
