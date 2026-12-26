@@ -1,7 +1,7 @@
 # PhysioExpertPro – Staging Secure Package v2
 
 - هذه الحزمة مبنية على `app.py` والواجهات التسع التي أرسلتها.
-- انسخ `app.py` و`clinical_models.py` ومجلدات `templates/` و`data/` و`scripts/` إلى فرع `feature/exercise-images-staging` فقط بعد مراجعة التغييرات.
+- انسخ `app.py` و`clinical_models.py` ومجلدات `templates/` و`data/` و`scripts/` إلى فرع `feature/exercise-images` فقط بعد مراجعة التغييرات.
 - استخدم ملف `requirements.txt` المرفق في هذه الحزمة على Staging فقط؛ يحتوي على إصدارات مثبتة ويستبدل الاعتماد القديم على `google-generativeai` بـ `google-genai`.
 - في Render لخدمة `physioexpertpro-staging` فقط: تأكد من قاعدة Staging، وضع SECRET_KEY قويًا، وأضف `CLINICAL_IMPORT_TARGET=staging`.
 - شغّل المعاينة فقط أولًا. لا تنفذ الاستيراد الفعلي قبل مراجعة السجلات والتحقق من اسم قاعدة البيانات.

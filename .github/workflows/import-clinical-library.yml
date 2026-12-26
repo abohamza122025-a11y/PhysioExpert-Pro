@@ -4,7 +4,7 @@ name: Staging Clinical Library Import
 on:
   push:
     branches:
-      - feature/exercise-images-staging
+      - feature/exercise-images
     paths:
       - scripts/clinical_import_mode.txt
       - .github/workflows/import-clinical-library.yml
@@ -18,14 +18,12 @@ concurrency:
 
 jobs:
   import:
-    if: github.ref == 'refs/heads/feature/exercise-images-staging'
+    if: github.ref == 'refs/heads/feature/exercise-images'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout staging branch
         uses: actions/checkout@v4
-        with:
-          ref: feature/exercise-images-staging
 
       - name: Set up Python
         uses: actions/setup-python@v5
