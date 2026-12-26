@@ -160,6 +160,7 @@ from images import (  # noqa: F401
     serve_exercise_image,
 )
 import electrode_admin  # noqa: F401  (أدوات صور الإلكترود)
+import ai_images  # noqa: F401  (مسودات صور بالذكاء الاصطناعي)
 from exercises import (  # noqa: F401
     _plain_len,
     admin_normalize_exercises,

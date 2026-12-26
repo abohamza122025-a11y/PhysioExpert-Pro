@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI image drafts - Physio Expert Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f4f7f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .admin-sidebar { background: #1e3c72; color: white; min-height: 100vh; padding: 20px; }
+        .card { border-radius: 15px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .ai-list { max-height: 320px; overflow: auto; }
+        .ai-draft img { width: 100%; border-radius: 10px; background: #fff; border: 1px solid #dee2e6; }
+    </style>
+</head>
+<body>
+<div class="container-fluid"><div class="row">
+    <div class="col-md-2 admin-sidebar d-none d-md-block">
+        <h4 class="fw-bold mb-5 mt-3 text-center">ADMIN PANEL</h4>
+        <nav class="nav flex-column">
+            <a class="nav-link text-white mb-3" href="/"><i class="fas fa-home me-2"></i> View Site</a>
+            <a class="nav-link text-white mb-3" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-gauge me-2"></i> Dashboard</a>
+            <a class="nav-link text-white mb-3" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-images me-2"></i> Exercise Images</a>
+            <a class="nav-link text-white mb-3" href="{{ url_for('admin_electrode_images') }}"><i class="fas fa-bolt me-2"></i> Electrode Images</a>
+            <a class="nav-link text-white mb-3 fw-bold" href="{{ url_for('admin_ai_images') }}"><i class="fas fa-wand-magic-sparkles me-2"></i> AI Image Drafts</a>
+            <form method="POST" action="{{ url_for('logout') }}" class="mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="nav-link text-white btn btn-link text-start"><i class="fas fa-sign-out-alt me-2"></i> Logout</button>
+            </form>
+        </nav>
+    </div>
+    <div class="col-md-10 p-4">
+        <h3 class="text-primary mb-3"><i class="fas fa-wand-magic-sparkles me-2"></i> AI image drafts</h3>
+
+        <div class="alert alert-warning small">
+            <b>مهم قبل ما تستخدمها:</b> الذكاء الاصطناعي بيغلط كتير في التشريح ومواضع الإلكترود وشكل التمرين، وده محتوى طبي. الصور هنا <b>مسودات بس</b> ومبتظهرش للمستخدمين إلا بعد ما <b>إنت</b> تضغط "وافق"، وبعد ما أخصائي يراجعها. الأفضل ترفق صورة مرجعية صحيحة معاها. الصور اللي بتتقبل بتتعلّم تلقائيًا "{{ caption }}". الوصف والصور المرفقة بتتبعت لشركة OpenAI، فاذكر ده في سياسة الخصوصية.
+        </div>
+        {% if not configured %}
+        <div class="alert alert-danger">التوليد مش مفعّل: لازم تضيف <code>OPENAI_API_KEY</code> في Render ← Environment (إنت بنفسك، متبعتهوش في الشات). اختياري: <code>OPENAI_IMAGE_MODEL</code> و <code>AI_IMAGE_DAILY_LIMIT</code>.</div>
+        {% else %}
+        <div class="small text-muted mb-3">الموديل: <b>{{ model }}</b> · اتولّد النهارده: <b>{{ used }}</b> / {{ limit }} · الجودة الأقل أرخص وأسرع (low/medium كفاية للرسومات المبسطة).</div>
+        {% endif %}
+
+        <div class="card p-4 mb-4 border-start border-primary border-5" id="gen">
+            <h5 class="mb-3"><i class="fas fa-pen-ruler me-2"></i> Generate a draft</h5>
+            <form id="ai-form" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" id="ai-url" value="{{ url_for('admin_ai_generate') }}">
+                <script type="application/json" id="ai-templates">{{ templates|tojson }}</script>
+                <div class="row g-3">
+                    <div class="col-md-3"><label class="form-label small">النوع</label>
+                        <select name="kind" id="ai-kind" class="form-select"><option value="electrode">صورة مكان الإلكترود</option><option value="exercise">صورة تمرين</option></select></div>
+                    <div class="col-md-9"><label class="form-label small">الحالة / التمرين (اختار من القوائم تحت أو اكتب)</label>
+                        <input name="target" id="ai-target" class="form-control" maxlength="250" placeholder="مثال: Knee Osteoarthritis" required></div>
+                    <div class="col-12"><label class="form-label small">المواصفات (بالإنجليزي أفضل للنتيجة). عدّلها زي ما تحب</label>
+                        <textarea name="prompt" id="ai-prompt" rows="5" class="form-control" required></textarea></div>
+                    <div class="col-md-6"><label class="form-label small">صور مرجعية اختيارية (لحد 4، PNG/JPG/WEBP، 4MB لكل صورة)</label>
+                        <input type="file" name="refs" class="form-control" accept="image/png,image/jpeg,image/webp" multiple></div>
+                    <div class="col-md-3"><label class="form-label small">الجودة</label>
+                        <select name="quality" class="form-select">{% for qy in qualities %}<option value="{{ qy }}" {{ 'selected' if qy == 'medium' }}>{{ qy }}</option>{% endfor %}</select></div>
+                    <div class="col-md-3"><label class="form-label small">المقاس</label>
+                        <select name="size" class="form-select">{% for sz in sizes %}<option>{{ sz }}</option>{% endfor %}</select></div>
+                    <div class="col-12 d-flex align-items-center gap-3">
+                        <button type="submit" id="ai-go" class="btn btn-primary" {{ '' if configured else 'disabled' }}><i class="fas fa-wand-magic-sparkles me-1"></i> ولّد مسودة</button>
+                        <span id="ai-msg" class="small fw-bold" role="status"></span>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="card p-4 mb-4 border-start border-warning border-5" id="pending">
+            <h5 class="mb-3"><i class="fas fa-hourglass-half me-2 text-warning"></i> مسودات في انتظار قرارك ({{ pending|length }})</h5>
+            <input type="hidden" id="ai-csrf" value="{{ csrf_token }}">
+            <div class="row g-3">
+            {% for d in pending %}
+                <div class="col-md-4 col-lg-3 ai-draft" data-id="{{ d.id }}" data-approve="{{ url_for('admin_ai_approve', draft_id=d.id) }}" data-reject="{{ url_for('admin_ai_reject', draft_id=d.id) }}">
+                    <img src="{{ url_for('admin_ai_draft_file', draft_id=d.id) }}" alt="" loading="lazy">
+                    <div class="small mt-1"><b dir="auto">{{ d.target_label }}</b> <span class="badge bg-secondary">{{ 'Electrode' if d.kind == 'electrode' else 'Exercise' }}</span></div>
+                    <details class="small text-muted"><summary>المواصفات</summary><div dir="auto">{{ d.prompt }}</div><div>{{ d.model }} · {{ d.quality }} · {{ d.size }} · مراجع: {{ d.refs }}</div></details>
+                    <div class="mt-1"><button type="button" class="btn btn-sm btn-success ai-approve">وافق</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger ai-reject">ارفض</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary ai-redo" data-kind="{{ d.kind }}" data-target="{{ d.target_label }}" data-prompt="{{ d.prompt }}">أعد بنفس المواصفات</button></div>
+                </div>
+            {% else %}<div class="text-muted">مفيش مسودات.</div>{% endfor %}
+            </div>
+        </div>
+
+        <form method="GET" class="d-flex gap-2 mb-3"><input name="q" value="{{ q }}" class="form-control" placeholder="ابحث في القوائم..." style="max-width:360px"><button class="btn btn-outline-primary"><i class="fas fa-search"></i></button></form>
+        <div class="row g-3">
+            <div class="col-md-6"><div class="card p-3"><h6><i class="fas fa-bolt text-info me-1"></i> حالات من غير صورة إلكترود ({{ miss_el_total }})</h6>
+                <div class="ai-list small">{% for m in missing_electrode %}<div class="d-flex justify-content-between border-bottom py-1"><span dir="auto">{{ m }}</span><button type="button" class="btn btn-sm btn-outline-primary ai-pick" data-kind="electrode" data-target="{{ m }}">ولّد</button></div>{% else %}<div class="text-muted">لا يوجد.</div>{% endfor %}</div></div></div>
+            <div class="col-md-6"><div class="card p-3"><h6><i class="fas fa-dumbbell text-success me-1"></i> تمارين من غير صورة ({{ miss_ex_total }})</h6>
+                <div class="ai-list small">{% for m in missing_exercise %}<div class="d-flex justify-content-between border-bottom py-1"><span dir="auto">{{ m }}</span><button type="button" class="btn btn-sm btn-outline-primary ai-pick" data-kind="exercise" data-target="{{ m }}">ولّد</button></div>{% else %}<div class="text-muted">لا يوجد.</div>{% endfor %}</div></div></div>
+        </div>
+    </div>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+<script src="{{ url_for('static', filename='ai_images.js') }}" defer></script>
+</body>
+</html>

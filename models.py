@@ -326,6 +326,24 @@ class PrintEvent(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
 
 
+class AIImageDraft(db.Model):
+    """صورة مولّدة بالذكاء الاصطناعي: مسودة فقط. مبتظهرش للمستخدمين غير لما الأدمن يوافق عليها."""
+    __tablename__ = 'ai_image_draft'
+    id = db.Column(db.Integer, primary_key=True)
+    kind = db.Column(db.String(20), nullable=False)             # 'electrode' | 'exercise'
+    target_label = db.Column(db.String(250), nullable=False)
+    prompt = db.Column(db.Text, nullable=False)
+    model = db.Column(db.String(60))
+    quality = db.Column(db.String(12))
+    size = db.Column(db.String(12))
+    refs = db.Column(db.Integer, default=0)                      # عدد صور المرجع المرفقة
+    mime = db.Column(db.String(40), default='image/webp')
+    data = db.Column(db.LargeBinary)                             # بيتفضّى بعد الموافقة/الرفض
+    status = db.Column(db.String(12), default='pending', index=True)   # pending | approved | rejected
+    created_by = db.Column(db.String(150))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+
 class ElectrodeImageHash(db.Model):
     """مثل BulkImageHash لصور الإلكترود: إعادة رفع نفس الملف تتخطى من غير ترميز."""
     __tablename__ = 'electrode_image_hash'
