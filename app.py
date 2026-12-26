@@ -159,6 +159,7 @@ from images import (  # noqa: F401
     serve_electrode_image,
     serve_exercise_image,
 )
+import electrode_admin  # noqa: F401  (أدوات صور الإلكترود)
 from exercises import (  # noqa: F401
     _plain_len,
     admin_normalize_exercises,

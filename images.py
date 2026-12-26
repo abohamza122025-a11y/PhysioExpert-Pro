@@ -164,7 +164,11 @@ def admin_delete_electrode_image(image_id):
     db.session.delete(img)
     db.session.commit()
     storage.delete_key(key, app.logger)
+    if request.headers.get('X-Requested-With') == 'fetch':
+        return jsonify(ok=True)
     flash('Electrode image deleted.', 'warning')
+    if request.form.get('back') == 'page':
+        return redirect(url_for('admin_electrode_images'))
     return redirect(url_for('admin_dashboard') + '#electrode-images')
 
 

@@ -30,7 +30,7 @@
                 <a class="nav-link text-white mb-3" href="{{ url_for('admin_activity') }}"><i class="fas fa-chart-line me-2"></i> User Activity</a>
 {% if is_owner %}                <a class="nav-link text-white mb-3" href="{{ url_for('admin_admins') }}"><i class="fas fa-user-shield me-2"></i> Manage Admins</a>
 {% endif %}                <a class="nav-link text-white mb-3" href="{{ url_for('admin_missed_searches') }}"><i class="fas fa-magnifying-glass-minus me-2"></i> Missed Searches</a>
-                <a class="nav-link text-white mb-3" href="#electrode-images"><i class="fas fa-bolt me-2"></i> Electrode Images</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_electrode_images') }}"><i class="fas fa-bolt me-2"></i> Electrode Images</a>
                 <a class="nav-link text-white mb-3" href="#ai-drafts"><i class="fas fa-wand-magic-sparkles me-2"></i> AI Drafts</a>
                 <form method="POST" action="{{ url_for('logout') }}" class="mt-2">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

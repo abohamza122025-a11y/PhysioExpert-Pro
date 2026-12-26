@@ -6,7 +6,7 @@
   var csrf = $('vf-csrf').value, checkUrl = $('vf-check-url').value;
   var relabelUrl = $('vf-relabel-url').value, deleteUrl = $('vf-delete-url').value;
   var rows = $('vf-rows'), msg = $('vf-msg'), bar = $('vf-bar');
-  var KEY = 'vf_ok_v1', ok = {}, results = {}, filter = 'mismatch', running = false, stopFlag = false;
+  var KEY = ($('vf-key') && $('vf-key').value) || 'vf_ok_v1', ok = {}, results = {}, filter = 'mismatch', running = false, stopFlag = false;
   var byId = {}; data.forEach(function (it) { byId[it.id] = it; });
 
   function loadOk() { try { ok = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { ok = {}; } }

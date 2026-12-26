@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electrode Images - Physio Expert Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f4f7f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .admin-sidebar { background: #1e3c72; color: white; min-height: 100vh; padding: 20px; }
+        .card { border-radius: 15px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .el-thumb { width: 90px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #dee2e6; }
+    </style>
+</head>
+<body>
+<div class="container-fluid"><div class="row">
+    <div class="col-md-2 admin-sidebar d-none d-md-block">
+        <h4 class="fw-bold mb-5 mt-3 text-center">ADMIN PANEL</h4>
+        <nav class="nav flex-column">
+            <a class="nav-link text-white mb-3" href="/"><i class="fas fa-home me-2"></i> View Site</a>
+            <a class="nav-link text-white mb-3" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-gauge me-2"></i> Dashboard</a>
+            <a class="nav-link text-white mb-3" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-images me-2"></i> Exercise Images</a>
+            <a class="nav-link text-white mb-3 fw-bold" href="{{ url_for('admin_electrode_images') }}"><i class="fas fa-bolt me-2"></i> Electrode Images</a>
+            <a class="nav-link text-white mb-3" href="{{ url_for('admin_electrode_verify') }}"><i class="fas fa-spell-check me-2"></i> Verify Electrode Images</a>
+            <form method="POST" action="{{ url_for('logout') }}" class="mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="nav-link text-white btn btn-link text-start"><i class="fas fa-sign-out-alt me-2"></i> Logout</button>
+            </form>
+        </nav>
+    </div>
+    <div class="col-md-10 p-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}{% for cat, m in messages %}
+        <div class="alert alert-{{ 'warning' if cat == 'warning' else cat }} alert-dismissible fade show">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        {% endfor %}{% endwith %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <h3 class="mb-0 text-primary"><i class="fas fa-bolt me-2"></i> Electrode Images <span class="badge bg-secondary fs-6">{{ total }}</span></h3>
+            <div class="d-flex gap-2">
+                <a class="btn btn-success" href="{{ url_for('admin_electrode_download') }}"><i class="fas fa-download me-1"></i> Download all (.zip)</a>
+                <a class="btn btn-primary" href="{{ url_for('admin_electrode_verify') }}"><i class="fas fa-spell-check me-1"></i> Verify all images</a>
+            </div>
+        </div>
+        <div class="alert alert-info small">الصورة بتظهر في نتيجة البحث لما اسمها يطابق اسم الحالة (الإنجليزي أو العربي أو بدائله). الرفع هنا بيحوّل اسم الصورة لاسم الحالة الرسمي تلقائيًا لو لقى مطابقة مؤكدة. ({{ catalog_total }} حالة في الكتالوج)</div>
+
+        {# ---------- direct multi upload ---------- #}
+        <div class="card p-4 mb-4 border-start border-primary border-5" id="multi">
+            <h5 class="mb-1"><i class="fas fa-images me-2"></i> Upload images directly (no ZIP)</h5>
+            <div class="text-muted small mb-3">Pick one or many images. The condition name is read from the text written on the image; if nothing is readable, the file name is used. By default your browser converts them to small WebP files first. Already-uploaded files are skipped.</div>
+            <input type="hidden" id="mi-csrf" value="{{ csrf_token }}">
+            <input type="hidden" id="mi-url" value="{{ url_for('admin_electrode_upload_multi') }}">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-7"><input type="file" id="mi-files" class="form-control" accept="image/png,image/jpeg,image/webp" multiple></div>
+                <div class="col-md-3"><div class="form-check"><input class="form-check-input" type="checkbox" id="mi-convert" checked><label class="form-check-label" for="mi-convert">Convert to WebP in my browser</label></div>
+                    <div class="form-check"><input class="form-check-input" type="checkbox" id="mi-ocr" checked><label class="form-check-label" for="mi-ocr">Read the name from the image</label></div></div>
+                <div class="col-md-2"><button type="button" id="mi-go" class="btn btn-primary w-100">Upload</button></div>
+            </div>
+            <div id="mi-status" class="small mt-3 text-muted"></div>
+            <div id="mi-report" class="d-none mt-2"><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>File</th><th>Name used</th><th>Result</th><th>Linked to condition</th></tr></thead><tbody id="mi-rows"></tbody></table></div></div>
+        </div>
+        <script src="{{ url_for('static', filename='title_ocr.js') }}" defer></script>
+        <script src="{{ url_for('static', filename='multi_upload.js') }}" defer></script>
+
+        {# ---------- zip ---------- #}
+        <div class="card p-4 mb-4 border-start border-success border-5">
+            <h5 class="mb-1"><i class="fas fa-file-zipper me-2"></i> Bulk upload (ZIP)</h5>
+            <div class="text-muted small mb-3">Each file name = the condition name (e.g. <code>Knee Osteoarthritis.jpg</code>); use <code>Name__2.jpg</code> for extra images.</div>
+            <form method="POST" action="{{ url_for('admin_electrode_bulk') }}" enctype="multipart/form-data" class="row g-3 align-items-end">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="col-md-6"><input type="file" name="archive" accept=".zip" class="form-control" required></div>
+                <div class="col-md-3"><div class="form-check"><input class="form-check-input" type="checkbox" name="preview" value="1" id="elPrev" checked><label class="form-check-label" for="elPrev">Preview only (don't save)</label></div></div>
+                <div class="col-md-3 d-grid"><button class="btn btn-success"><i class="fas fa-upload me-1"></i> Upload</button></div>
+            </form>
+            {% if report %}
+            <div class="table-responsive mt-3"><table class="table table-sm align-middle mb-0"><thead><tr><th>File</th><th>Name used</th><th>Result</th><th>Linked to condition</th></tr></thead><tbody>
+                {% for r in report %}<tr class="{{ 'table-success' if r.status == 'added' else 'table-danger' if r.status == 'error' else '' }}"><td>{{ r.file }}</td><td>{{ r.label }}</td><td>{{ r.status }}{% if r.note %} - {{ r.note }}{% endif %}</td><td>{{ r.aliases|join(' | ') }}</td></tr>{% endfor %}
+            </tbody></table></div>
+            {% endif %}
+        </div>
+
+        {# ---------- unlinked ---------- #}
+        {% if unlinked %}
+        <div class="card p-4 mb-4 border-start border-warning border-5" id="unlinked">
+            <h5 class="fw-bold mb-1"><i class="fas fa-link-slash me-2 text-warning"></i> Unlinked images ({{ unlinked|length }} name(s))</h5>
+            <p class="small text-muted">دي صور اسمها مش مطابق لأي حالة، فمش بتظهر في البحث. اختار الحالة الصح واضغط "اربط".</p>
+            <input type="hidden" id="el-csrf" value="{{ csrf_token }}">
+            <input type="hidden" id="el-group-url" value="{{ url_for('admin_electrode_relabel_group') }}">
+            <div id="el-msg" class="small fw-bold mb-2" role="status"></div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0"><tbody>
+            {% for g in unlinked %}
+            <tr data-label="{{ g.label }}">
+                <td style="width:100px"><img class="el-thumb" src="{{ url_for('electrode_image_file', image_id=g.img_id) }}" alt="" loading="lazy"></td>
+                <td><b dir="auto">{{ g.label }}</b> <span class="text-muted">- {{ g.n }} image(s)</span>
+                    <div class="mt-1">{% for sgg in g.suggestions %}<button type="button" class="btn btn-sm btn-outline-success me-1 mb-1 el-pick">{{ sgg }}</button>{% endfor %}</div>
+                    <div class="input-group input-group-sm mt-1" style="max-width:520px"><input class="form-control el-cond" list="el-names" placeholder="اسم الحالة..."><button type="button" class="btn btn-primary el-link">اربط</button></div></td>
+            </tr>
+            {% endfor %}
+            </tbody></table></div>
+        </div>
+        {% endif %}
+        <datalist id="el-names">{% for n in condition_names %}<option value="{{ n }}">{% endfor %}</datalist>
+
+        {# ---------- cleanup + batches ---------- #}
+        <div class="card p-4 mb-4 border-start border-warning border-5">
+            <h5 class="fw-bold mb-1"><i class="fas fa-clone me-2 text-warning"></i> Clean up: number prefixes + duplicate images</h5>
+            <p class="small text-muted mb-3">Removes the number prefix from names and deletes images that look the same inside one condition, keeping the oldest. Leave the box empty for a preview first. If it says "press again", press again.</p>
+            <form method="POST" action="{{ url_for('admin_electrode_dedupe') }}" class="row g-2 align-items-center">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="col-md-6"><input name="confirm" class="form-control form-control-sm" placeholder="type DELETE to apply (empty = preview)" autocomplete="off"></div>
+                <div class="col-md-3"><button class="btn btn-sm btn-warning w-100">Check / remove duplicates</button></div>
+            </form>
+        </div>
+        {% if batches %}
+        <div class="card p-4 mb-4 border-start border-danger border-5">
+            <h5 class="fw-bold mb-1"><i class="fas fa-trash me-2 text-danger"></i> Delete an upload batch</h5>
+            <p class="small text-muted mb-3">Removes every electrode image uploaded on that day (UTC).</p>
+            {% for day, n in batches %}
+            <form method="POST" action="{{ url_for('admin_electrode_delete_day') }}" class="row g-2 align-items-center mb-2" data-confirm="Delete {{ n }} image(s) uploaded on {{ day }}?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="day" value="{{ day }}">
+                <div class="col-md-5"><b>{{ day }}</b> <span class="text-muted">- {{ n }} image(s)</span></div>
+                <div class="col-md-4"><input name="confirm" class="form-control form-control-sm" placeholder="type DELETE" autocomplete="off"></div>
+                <div class="col-md-3"><button class="btn btn-sm btn-outline-danger w-100">Delete this day</button></div>
+            </form>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {# ---------- search + list ---------- #}
+        <form method="GET" class="d-flex gap-2 mb-3"><input name="q" value="{{ q }}" class="form-control" placeholder="Search condition..." style="max-width:360px"><button class="btn btn-outline-primary"><i class="fas fa-search"></i></button></form>
+        <div class="card p-0 mb-4"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+            <thead><tr><th style="width:110px">Image</th><th>Condition</th><th style="width:120px"></th></tr></thead><tbody>
+            {% for im in images %}<tr>
+                <td><a href="{{ url_for('electrode_image_file', image_id=im.id) }}" target="_blank" rel="noopener"><img class="el-thumb" src="{{ url_for('electrode_image_file', image_id=im.id) }}" alt="" loading="lazy"></a></td>
+                <td dir="auto">{{ im.condition_label }}</td>
+                <td><form method="POST" action="{{ url_for('admin_delete_electrode_image', image_id=im.id) }}" data-confirm="Delete this image?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="back" value="page"><button class="btn btn-sm btn-outline-danger">Delete</button></form></td>
+            </tr>{% else %}<tr><td colspan="3" class="text-center text-muted py-4">No electrode images yet.</td></tr>{% endfor %}
+            </tbody></table></div></div>
+        {% if total > images|length and not q %}<div class="small text-muted mb-3">Showing the first {{ images|length }} of {{ total }}. Use the search to find others.</div>{% endif %}
+
+        {# ---------- coverage ---------- #}
+        <div class="card p-4 mb-4 border-start border-info border-5">
+            <h5 class="fw-bold mb-1"><i class="fas fa-list-check me-2 text-info"></i> Conditions without an electrode image ({{ missing_total }} of {{ catalog_total }})</h5>
+            <p class="small text-muted">مش كل الحالات محتاجة صورة إلكترود (اللي مفيهاش علاج كهربائي مش محتاجة). استخدم البحث فوق للتصفية.</p>
+            <div style="max-height:360px;overflow:auto" class="small">{% for m in missing %}<div dir="auto">{{ m }}</div>{% else %}<div class="text-muted">Nothing missing.</div>{% endfor %}</div>
+        </div>
+    </div>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='ui.js') }}"></script>
+<script src="{{ url_for('static', filename='electrode_admin.js') }}" defer></script>
+</body>
+</html>

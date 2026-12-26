@@ -1,9 +1,10 @@
 <!DOCTYPE html>
+{% set vf = vf or dict(title='Verify images against exercises', noun='التمرين', back_url=url_for('admin_exercise_images'), back_label='Exercise Images', check_url=url_for('admin_verify_images_check'), relabel_url=url_for('admin_relabel_exercise_image', image_id=0), delete_url=url_for('admin_delete_exercise_image', image_id=0), storage_key='vf_ok_v1') %}
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify images - Physio Expert Admin</title>
+    <title>{{ vf.title }} - Physio Expert Admin</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -22,7 +23,8 @@
                 <a class="nav-link text-white mb-3" href="/"><i class="fas fa-home me-2"></i> View Site</a>
                 <a class="nav-link text-white mb-3" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-gauge me-2"></i> Dashboard</a>
                 <a class="nav-link text-white mb-3" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-images me-2"></i> Exercise Images</a>
-                <a class="nav-link text-white mb-3 fw-bold" href="{{ url_for('admin_verify_images') }}"><i class="fas fa-spell-check me-2"></i> Verify Images</a>
+                <a class="nav-link text-white mb-3" href="{{ url_for('admin_electrode_images') }}"><i class="fas fa-bolt me-2"></i> Electrode Images</a>
+                <a class="nav-link text-white mb-3 fw-bold" href="{{ request.path }}"><i class="fas fa-spell-check me-2"></i> Verify Images</a>
                 <a class="nav-link text-white mb-3" href="{{ url_for('admin_unmatched_images') }}"><i class="fas fa-link-slash me-2"></i> Unlinked Images</a>
                 <form method="POST" action="{{ url_for('logout') }}" class="mt-2">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -32,8 +34,8 @@
         </div>
         <div class="col-md-10 p-4">
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-                <h3 class="mb-0 text-primary"><i class="fas fa-spell-check me-2"></i> Verify images against exercises</h3>
-                <a class="btn btn-outline-primary" href="{{ url_for('admin_exercise_images') }}"><i class="fas fa-arrow-left me-1"></i> Exercise Images</a>
+                <h3 class="mb-0 text-primary"><i class="fas fa-spell-check me-2"></i> {{ vf.title }}</h3>
+                <a class="btn btn-outline-primary" href="{{ vf.back_url }}"><i class="fas fa-arrow-left me-1"></i> {{ vf.back_label }}</a>
             </div>
             <div class="alert alert-info small">
                 الأداة بتقرأ العنوان المكتوب جوه كل صورة (في متصفحك) وتقارنه باسم التمرين المربوطة بيه. اللي مش مطابق بيظهر لك مع اقتراحات، <b>ومفيش حاجة بتتغير إلا لما إنت تضغط</b>.
@@ -66,10 +68,11 @@
     </div>
 </div>
 <script type="application/json" id="vf-data">{{ items|tojson }}</script>
+<input type="hidden" id="vf-key" value="{{ vf.storage_key }}">
 <input type="hidden" id="vf-csrf" value="{{ csrf_token }}">
-<input type="hidden" id="vf-check-url" value="{{ url_for('admin_verify_images_check') }}">
-<input type="hidden" id="vf-relabel-url" value="{{ url_for('admin_relabel_exercise_image', image_id=0) }}">
-<input type="hidden" id="vf-delete-url" value="{{ url_for('admin_delete_exercise_image', image_id=0) }}">
+<input type="hidden" id="vf-check-url" value="{{ vf.check_url }}">
+<input type="hidden" id="vf-relabel-url" value="{{ vf.relabel_url }}">
+<input type="hidden" id="vf-delete-url" value="{{ vf.delete_url }}">
 <script src="{{ url_for('static', filename='title_ocr.js') }}" defer></script>
 <script nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='verify_images.js') }}"></script>
 </body>
