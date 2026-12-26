@@ -34,6 +34,7 @@ from models import SearchLog, SearchMiss, Protocol, admin_required
 from images import electrode_images_for, exercise_images_for
 from search import find_clinical_protocol, search_protocol
 from ai import ai_retrieve_or_generate
+from account import favorite_names, is_favorite, recent_searches
 
 
 
@@ -126,7 +127,18 @@ def home():
     electrode_images = electrode_images_for(result) if result else []
     exercise_images = exercise_images_for(result) if result else {}
     _name = (result.get('disease_name') if isinstance(result, dict) else getattr(result, 'disease_name', '')) if result else ''
+    is_fav, fav_chips, recent_chips = False, [], []
+    try:
+        if result and _name:
+            is_fav = is_favorite(current_user.id, _name)
+        elif not result:
+            fav_chips = favorite_names(current_user.id, limit=8)
+            recent_chips = [h['query'] for h in recent_searches(current_user.id, limit=8, found_only=True)]
+    except Exception as exc:
+        db.session.rollback()
+        app.logger.warning("favorites/history lookup failed: %s", exc)
     return render_template('index.html', result=result, user=current_user, days_left=days_left,
+                           is_fav=is_fav, fav_chips=fav_chips, recent_chips=recent_chips,
                            electrode_images=electrode_images, exercise_images=exercise_images, ai_notice=ai_notice,
                            display_title=display_title(_name) if _name else '')
 
@@ -200,6 +212,31 @@ def health_check():
         ok = False
     resp = app.response_class(json.dumps({'status': 'ok' if ok else 'error', 'db': 'ok' if ok else 'down'}),
                               status=200 if ok else 503, mimetype='application/json')
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+_STARTED_AT = datetime.utcnow()
+
+
+@app.route('/status', methods=['GET', 'HEAD'], endpoint='status_page')
+@limiter.limit('60/minute')
+def status_page():
+    """صفحة حالة عامة بسيطة (من غير بيانات حساسة): الموقع + قاعدة البيانات."""
+    import time
+    t0 = time.monotonic()
+    try:
+        db.session.execute(db.text('SELECT 1'))
+        db_ok = True
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("status page: database unreachable")
+        db_ok = False
+    ms = int((time.monotonic() - t0) * 1000)
+    up = datetime.utcnow() - _STARTED_AT
+    resp = app.response_class(render_template('status.html', db_ok=db_ok, db_ms=ms, now=datetime.utcnow(),
+                                              up_days=up.days, up_hours=up.seconds // 3600),
+                              status=200 if db_ok else 503)
     resp.headers['Cache-Control'] = 'no-store'
     return resp
 

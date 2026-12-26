@@ -57,6 +57,8 @@ class User(UserMixin, db.Model):
     # بداية دورة الطباعة الحالية (بتتجدد مع كل دفع اشتراك) ورصيد الطباعات الإضافية المدفوعة
     prints_cycle_start = db.Column(db.DateTime, nullable=True)
     extra_prints = db.Column(db.Integer, default=0)
+    # آخر نهاية اشتراك اتبعتله عليها تنبيه التجديد (عشان التنبيه يتبعت مرة واحدة لكل دورة)
+    renewal_reminded_for = db.Column(db.DateTime, nullable=True)
 
     @property
     def trial_end(self):
@@ -224,6 +226,17 @@ class ElectrodeImage(db.Model):
 
 
 
+class Favorite(db.Model):
+    """بروتوكولات/حالات المستخدم المفضلة (بيرجع لها بسرعة)."""
+    __tablename__ = 'favorite'
+    __table_args__ = (db.UniqueConstraint('user_id', 'key', name='uq_favorite_user_key'),)
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    key = db.Column(db.String(200), nullable=False)        # الاسم بعد التوحيد (للمنع من التكرار)
+    name = db.Column(db.String(200), nullable=False)       # الاسم زي ما بيتعرض (واللي بيتبحث بيه)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 class SiteSetting(db.Model):
     """إعدادات عامة بسيطة (مفتاح/قيمة) بيتحكم فيها الأدمن، زي مقاس صور التمارين."""
     key = db.Column(db.String(80), primary_key=True)
@@ -313,6 +326,8 @@ class SearchLog(db.Model):
     query = db.Column(db.String(200), nullable=False)
     found = db.Column(db.Boolean, default=False)
     matched = db.Column(db.String(200))
+    # المستخدم مسح سجله من صفحته: بيتخفي عنده بس، والإحصائيات (الأدمن) تفضل زي ما هي
+    user_hidden = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
 
 

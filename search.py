@@ -43,8 +43,9 @@ def ensure_columns():
         wanted = {
             'user': [('can_print', 'BOOLEAN DEFAULT FALSE'), ('subscribed_at', 'TIMESTAMP'),
                      ('is_student', 'BOOLEAN DEFAULT FALSE'), ('prints_cycle_start', 'TIMESTAMP'),
-                     ('extra_prints', 'INTEGER DEFAULT 0')],
+                     ('extra_prints', 'INTEGER DEFAULT 0'), ('renewal_reminded_for', 'TIMESTAMP')],
             'payment': [('provider_order_id', 'VARCHAR(64)')],
+            'search_log': [('user_hidden', 'BOOLEAN DEFAULT FALSE')],
             'electrode_image': [('storage_key', 'VARCHAR(120)')],
             'exercise_image': [('storage_key', 'VARCHAR(120)')],
             'protocol': [('video_link', 'TEXT'), ('notes', 'TEXT'), ('exercises_backup', 'TEXT'), ('reviewed', 'BOOLEAN DEFAULT FALSE')],

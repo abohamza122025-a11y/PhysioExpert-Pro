@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scheduled jobs</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet"></head>
+<body class="bg-light"><div class="container py-4" style="max-width:900px">
+  <div class="d-flex justify-content-between align-items-center mb-3"><h3 class="m-0">المهام الدورية (إيميلات)</h3><a class="btn btn-outline-secondary" href="{{ url_for('admin_dashboard') }}">رجوع للوحة الإدارة</a></div>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% for cat, msg in messages %}<div class="alert alert-{{ cat }}">{{ msg }}</div>{% endfor %}{% endwith %}
+
+  <div class="card shadow-sm mb-3"><div class="card-body">
+    <h5>الحالة</h5>
+    <ul class="mb-0">
+      <li>الإيميل: {% if mail_ok %}<b class="text-success">جاهز</b>{% else %}<b class="text-danger">مش متظبط</b> (BREVO_API_KEY + MAIL_DEFAULT_SENDER){% endif %}</li>
+      <li>التشغيل التلقائي (cron): {% if cron_ok %}<b class="text-success">مفعّل</b> - الرابط: <code dir="ltr">{{ site }}/internal/cron/daily?token=...</code>{% else %}<b class="text-danger">مش مفعّل</b>: ضيف CRON_TOKEN (16 حرف على الأقل) في Environment على Render{% endif %}</li>
+      <li>التقرير بيتبعت على: <b dir="ltr">{{ recipient or 'مفيش إيميل أدمن' }}</b> (غيّره بـ ADMIN_ALERT_EMAIL)</li>
+      <li>آخر تقرير أسبوعي: {{ last.strftime('%Y-%m-%d %H:%M') + ' UTC' if last else 'لسه ما اتبعتش' }}</li>
+    </ul>
+  </div></div>
+
+  <div class="card shadow-sm mb-3"><div class="card-body">
+    <h5>تنبيهات التجديد</h5>
+    <p class="text-muted mb-2">بتتبعت لكل مشترك فاضل على اشتراكه 7 أيام أو أقل، مرة واحدة لكل دورة. المستحقين دلوقتي: <b>{{ n_candidates }}</b></p>
+    {% if candidates %}<ul class="small" dir="ltr">{% for u in candidates %}<li>{{ u.email }} - {{ u.subscription_end.strftime('%Y-%m-%d') }}</li>{% endfor %}</ul>{% endif %}
+    <form method="post" action="{{ url_for('admin_jobs_run') }}" data-confirm="تبعت التنبيهات دلوقتي؟"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="job" value="renewals">
+      <button class="btn btn-primary" {% if not mail_ok %}disabled{% endif %}>ابعت التنبيهات المستحقة دلوقتي</button></form>
+  </div></div>
+
+  <div class="card shadow-sm mb-3"><div class="card-body">
+    <h5>معاينة التقرير الأسبوعي</h5>
+    <pre class="bg-white border rounded p-3 small" style="white-space:pre-wrap" dir="auto">{{ report }}</pre>
+    <form method="post" action="{{ url_for('admin_jobs_run') }}" data-confirm="تبعت التقرير دلوقتي؟"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="job" value="weekly">
+      <button class="btn btn-primary" {% if not mail_ok %}disabled{% endif %}>ابعت التقرير دلوقتي</button></form>
+  </div></div>
+</div></body></html>

@@ -76,6 +76,7 @@ from models import (  # noqa: F401
     AIUsage,
     ElectrodeImage,
     ExerciseImage,
+    Favorite,
     Payment,
     PrintLog,
     Protocol,
@@ -93,6 +94,8 @@ from search import (  # noqa: F401
     get_ai_protocol,
     search_protocol,
 )
+import account  # noqa: F401  (المفضلة وسجل البحث)
+import jobs  # noqa: F401  (تنبيه التجديد + التقرير الأسبوعي)
 import admin_backup  # noqa: F401  (تنزيل نسخة كاملة من لوحة الأدمن)
 import admin_restore  # noqa: F401  (استعادة من ملف التصدير)
 import admin_activity  # noqa: F401  (نشاط المستخدمين + إدارة الأدمنز)

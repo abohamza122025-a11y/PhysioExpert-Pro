@@ -495,6 +495,16 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
 .c-amber{background:var(--amber-soft);border-color:#f2dcae;color:#6f4707}
 .c-blue{background:var(--blue-soft);border-color:#d3e0ff;color:#1d3a8f}
 .c-green{background:var(--teal-soft);border-color:#c3e8e1;color:#0b6359}
+.renew-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 18px;margin-bottom:16px;border-color:#f3dca8;background:#fff9ec}
+.renew-bar .btn{white-space:nowrap}
+.quick-lib{padding:14px 18px;margin-bottom:16px}
+.ql-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.ql-row b{color:var(--navy);margin-inline-end:6px}
+.ql-row a{background:var(--soft,#e4edfe);color:var(--brand,#2559c7);padding:3px 14px;border-radius:999px;text-decoration:none;font-weight:600;font-size:.9rem}
+.ql-all{font-size:.85rem;font-weight:700;text-decoration:none}
+.fav-btn{background:none;border:1px solid var(--line);border-radius:10px;cursor:pointer;font:inherit;font-weight:700;padding:6px 14px;margin-top:8px;color:var(--navy)}
+.fav-btn.on{background:#fff6dd;border-color:#e0a800;color:#8a5a00}
+.fav-btn .fa-star{color:#e0a800}
 /* account menu, recent, HEP, FAB */
 .acct{position:relative}
 .acct>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:5px 14px 5px 6px;border:1px solid var(--line);border-radius:999px;background:#fff;font-weight:700;color:var(--ink)}
@@ -532,6 +542,8 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
 #hepSheet .hp-instr{font-size:10pt;line-height:1.5;white-space:pre-line}
 #hepSheet img{width:42mm;height:auto;border:1px solid #c3d4f7;border-radius:6px}
 #hepSheet .hp-foot{margin-top:12px;font-size:9pt;color:#555;border-top:1px solid #ddd;padding-top:6px}
+#hepSheet .hp-foot-ar{text-align:right;margin-top:2px}
+#hepSheet .hp-instr,#hepSheet .hp-dose{unicode-bidi:plaintext}
 @media print{
   .pv3{display:block}.col-title{display:none}
   body.hep-mode > *:not(#hepSheet){display:none!important}
@@ -642,6 +654,7 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
           <div class="acct-menu">
             <div class="acct-who"><small>مسجل الدخول باسم</small><b dir="ltr">{{ user.email }}</b></div>
             {% if current_user.is_admin %}<a href="/admin"><i class="fas fa-gear"></i> لوحة الإدارة</a>{% endif %}
+            <a href="{{ url_for('my_library') }}"><i class="fas fa-star"></i> مفضلتي وسجل البحث</a>
             <a href="{{ url_for('subscription_expired') }}"><i class="fas fa-crown"></i> {{ 'تجديد الاشتراك' if current_user.is_paid else 'الاشتراك' }}</a>
             <form method="POST" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="out"><i class="fas fa-right-from-bracket"></i> تسجيل الخروج</button></form>
           </div>
@@ -672,6 +685,19 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
 
 <main>
 <div class="wrap stage">
+{% if current_user.is_authenticated and not current_user.is_admin and days_left is number and ((current_user.is_paid and days_left <= 7) or (current_user.in_trial and days_left <= 3)) %}
+  <div class="card no-print renew-bar">
+    <div><i class="fas fa-clock"></i> {% if current_user.is_paid %}اشتراكك بينتهي خلال <b>{{ days_left }}</b> {{ 'يوم' }}. جدّد دلوقتي من غير ما تخسر أي يوم (التجديد بيتضاف على المدة المتبقية).{% else %}فترة التجربة بتنتهي خلال <b>{{ days_left }}</b> {{ 'يوم' }}. اشترك عشان تكمل.{% endif %}</div>
+    <a class="btn" href="{{ url_for('subscription_expired') }}"><i class="fas fa-crown"></i> {{ 'جدّد الاشتراك' if current_user.is_paid else 'اشترك الآن' }}</a>
+  </div>
+{% endif %}
+{% if not result and (fav_chips or recent_chips) %}
+  <div class="card no-print quick-lib">
+    {% if fav_chips %}<div class="ql-row"><b><i class="fas fa-star"></i> مفضلتي</b>{% for n in fav_chips %}<a href="{{ url_for('home', disease=n) }}" dir="auto">{{ n }}</a>{% endfor %}</div>{% endif %}
+    {% if recent_chips %}<div class="ql-row"><b><i class="fas fa-clock-rotate-left"></i> آخر بحثاتي</b>{% for n in recent_chips %}<a href="{{ url_for('home', disease=n) }}" dir="auto">{{ n }}</a>{% endfor %}</div>{% endif %}
+    <a class="ql-all" href="{{ url_for('my_library') }}">عرض الكل</a>
+  </div>
+{% endif %}
 
 {% if result %}
   {% set et = (result.estim_type or '')|trim|lower %}
@@ -704,6 +730,12 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
         <div class="meta" id="peMeta"></div>
       </div>
       <div class="no-print">
+        {% if current_user.is_authenticated %}
+        <form method="POST" action="{{ url_for('favorite_toggle') }}" id="favForm" style="margin-bottom:8px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="name" value="{{ result.disease_name }}">
+          <button type="submit" class="fav-btn {{ 'on' if is_fav else '' }}" id="favBtn" aria-pressed="{{ 'true' if is_fav else 'false' }}"><i class="fas fa-star"></i> <span>{{ 'في المفضلة' if is_fav else 'أضف للمفضلة' }}</span></button>
+        </form>
+        {% endif %}
         {% if can_print_now %}
           <button type="button" data-print data-title="{{ display_title or result.disease_name }}" class="btn btn-print"><i class="fas fa-print"></i> طباعة البروتوكول</button>
           {% if not current_user.is_admin %}{% set pq = print_quota() %}<div class="print-q">متبقي لك {{ pq.remaining }} من {{ pq.included }} طباعات هذا الشهر{% if pq.extra %} + {{ pq.extra }} إضافية{% endif %}</div>{% endif %}
@@ -1071,23 +1103,28 @@ body{font-size:16px;line-height:1.8;background:var(--bg);letter-spacing:.005em}
     var head = el('div', 'hp-head');
     head.appendChild(el('h1', '', 'Home Exercise Program'));
     var meta = el('div', 'hp-meta');
-    meta.appendChild(el('div', '', 'Diagnosis: ' + (box.getAttribute('data-title') || '')));
-    if (pt) meta.appendChild(el('div', '', 'Patient: ' + pt));
-    if (cl) meta.appendChild(el('div', '', 'Clinic / Therapist: ' + cl));
-    meta.appendChild(el('div', '', 'Date: ' + new Date().toISOString().slice(0, 10)));
+    /* الاتجاه (RTL/LTR): التسمية إنجليزي ثابتة، والقيمة جوه <bdi> فاتجاهها بيتحدد من محتواها (عربي/إنجليزي) من غير ما يبوّظ علامات الترقيم */
+    function metaRow(label, value) { var d = el('div'); d.appendChild(document.createTextNode(label + ' ')); d.appendChild(el('bdi', '', value)); return d; }
+    meta.appendChild(metaRow('Diagnosis:', box.getAttribute('data-title') || ''));
+    if (pt) meta.appendChild(metaRow('Patient:', pt));
+    if (cl) meta.appendChild(metaRow('Clinic / Therapist:', cl));
+    meta.appendChild(metaRow('Date:', new Date().toISOString().slice(0, 10)));
     head.appendChild(meta); box.appendChild(head);
     chosen.forEach(function (h, i) {
       var c = el('div', 'hp-item');
       var b = el('div', 'hp-body');
-      b.appendChild(el('h3', '', (i + 1) + '. ' + h.name));
-      if (h.dose) b.appendChild(el('div', 'hp-dose', h.dose));
-      if (h.instr) b.appendChild(el('div', 'hp-instr', String(h.instr).replace(/\s*\n\s*/g, '\n')));
+      var h3 = el('h3'); h3.appendChild(document.createTextNode((i + 1) + '. ')); h3.appendChild(el('bdi', '', h.name)); b.appendChild(h3);
+      if (h.dose) { var dz = el('div', 'hp-dose'); dz.dir = 'auto'; dz.textContent = h.dose; b.appendChild(dz); }
+      if (h.instr) { var ins = el('div', 'hp-instr', String(h.instr).replace(/\s*\n\s*/g, '\n')); ins.dir = 'auto'; b.appendChild(ins); }
       c.appendChild(b);
       var im = h.imgs();
       if (im && im.length) { var pic = el('img'); pic.src = im[0].url; pic.alt = h.name; c.appendChild(pic); }
       box.appendChild(c);
     });
-    box.appendChild(el('div', 'hp-foot', 'For educational use. Follow your therapist\'s instructions. / للأغراض التوعوية، اتبع تعليمات الأخصائي المعالج.'));
+    var foot = el('div', 'hp-foot');
+    var fe = el('div', '', 'For educational use. Follow your therapist\'s instructions.'); fe.dir = 'ltr';
+    var fa = el('div', 'hp-foot-ar', 'للأغراض التوعوية، اتبع تعليمات الأخصائي المعالج.'); fa.dir = 'rtl';
+    foot.appendChild(fe); foot.appendChild(fa); box.appendChild(foot);
     return true;
   }
   (function () {
@@ -1300,6 +1337,20 @@ window.addEventListener('afterprint',function(){document.body.classList.remove('
 
 /* account menu: close on outside click */
 document.addEventListener('click',function(e){var d=document.getElementById('acct'); if(d && d.open && !d.contains(e.target)) d.open=false;});
+
+/* favorite toggle (no page reload) */
+(function(){
+  var f=document.getElementById('favForm'), b=document.getElementById('favBtn'); if(!f||!b||!window.fetch) return;
+  f.addEventListener('submit',function(e){
+    e.preventDefault(); b.disabled=true;
+    fetch(f.action,{method:'POST',body:new FormData(f),headers:{'X-Requested-With':'fetch'},credentials:'same-origin'})
+      .then(function(r){return r.json();}).then(function(j){
+        if(!j.ok){ f.submit(); return; }
+        b.classList.toggle('on',j.favorite); b.setAttribute('aria-pressed',j.favorite?'true':'false');
+        b.querySelector('span').textContent=j.favorite?'في المفضلة':'أضف للمفضلة'; b.disabled=false;
+      }).catch(function(){ f.submit(); });
+  });
+})();
 
 /* search: autocomplete + recent searches */
 (function(){
